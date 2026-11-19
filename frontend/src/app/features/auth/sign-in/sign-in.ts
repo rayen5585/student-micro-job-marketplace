@@ -31,8 +31,10 @@ export class SignIn {
     const { email, password } = this.form.getRawValue();
     this.studentService.login(email, password).subscribe({
       next: (student) => {
-        localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
-        localStorage.setItem('userId', String(student.id));
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
+          localStorage.setItem('userId', String(student.id));
+        }
         this.router.navigate(['/role']);                    // on affiche les deux zones (choix du rôle)
       },
       error: (e) => this.message.set(
@@ -49,8 +51,10 @@ export class SignIn {
       callback: (res: any) => {                               // exécuté après le choix du compte
         this.studentService.googleLogin(res.access_token).subscribe({
           next: (student) => {
-            localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
-            localStorage.setItem('userId', String(student.id));
+            if (typeof localStorage !== 'undefined') {
+              localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
+              localStorage.setItem('userId', String(student.id));
+            }
             this.router.navigate(['/role']);
           },
           error: () => this.message.set('Erreur Google : vérifie que le backend et MySQL (XAMPP) sont lancés.')

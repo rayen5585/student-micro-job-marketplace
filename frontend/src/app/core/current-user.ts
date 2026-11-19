@@ -9,17 +9,18 @@ export interface DevUser {
 }
 
 export const DEV_USERS: DevUser[] = [
-  { id: '1', label: '👔 Client (user 1)', role: 'client' },
-  { id: '2', label: '🧑‍💻 Freelancer (user 2)', role: 'freelancer' },
-  { id: '3', label: '🧑‍💻 Freelancer 2 (user 3)', role: 'freelancer' },
-  { id: '4', label: '🛡️ Admin (user 4)', role: 'admin' },
+  { id: '1', label: 'Client (user 1)', role: 'client' },
+  { id: '2', label: 'Freelancer (user 2)', role: 'freelancer' },
+  { id: '3', label: 'Freelancer 2 (user 3)', role: 'freelancer' },
+  { id: '4', label: 'Admin (user 4)', role: 'admin' },
 ];
 
 @Injectable({ providedIn: 'root' })
 export class CurrentUser {
   // el id yet9ra men localStorage (el dropdown "Connected as" ykatbou)
   get id(): number | null {
-    const v = localStorage.getItem('userId');
+    if (typeof localStorage === 'undefined') return null;
+    const v = localStorage.getItem('userId') ?? localStorage.getItem('studentId');
     return v ? Number(v) : null;
   }
 

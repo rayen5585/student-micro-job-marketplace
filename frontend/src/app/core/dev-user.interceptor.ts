@@ -5,6 +5,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 // - Rayen's dev workflow stores it as 'userId'
 // Either way, we forward it as the x-user-id header for Rayen's backend routes.
 export const devUserInterceptor: HttpInterceptorFn = (req, next) => {
+  if (typeof localStorage === 'undefined') return next(req);
   const userId = localStorage.getItem('studentId') ?? localStorage.getItem('userId');
   if (!userId) return next(req);
   return next(req.clone({ setHeaders: { 'x-user-id': userId } }));

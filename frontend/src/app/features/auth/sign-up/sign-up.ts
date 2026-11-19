@@ -60,7 +60,10 @@ export class SignUp {
       callback: (res: any) => {                               // exécuté après le choix du compte
         this.studentService.googleLogin(res.access_token).subscribe({
           next: (student) => {
-            localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
+            if (typeof localStorage !== 'undefined') {
+              localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
+              localStorage.setItem('userId', String(student.id));
+            }
             this.router.navigate(['/role']);
           },
           error: () => this.error.set('Erreur Google : vérifie que le backend et MySQL (XAMPP) sont lancés.')

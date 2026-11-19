@@ -22,11 +22,15 @@ import { DEV_USERS } from '../../core/current-user';
 export class UserSwitch {
   users = DEV_USERS;
 
-  currentUser = signal(localStorage.getItem('userId') ?? '');
+  currentUser = signal(typeof localStorage !== 'undefined' ? (localStorage.getItem('userId') ?? '') : '');
 
   setUser(id: string) {
-    localStorage.setItem('userId', id);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('userId', id);
+    }
     this.currentUser.set(id);
-    location.reload();
+    if (typeof location !== 'undefined') {
+      location.reload();
+    }
   }
 }

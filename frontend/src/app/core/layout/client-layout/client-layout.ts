@@ -49,6 +49,7 @@ export class ClientLayout implements OnInit {
   isAdmin = signal(false);
 
   ngOnInit() {
+    if (typeof window === 'undefined') return;
     this.admin.me().subscribe({
       next: () => this.isAdmin.set(true),
       error: () => this.isAdmin.set(false),

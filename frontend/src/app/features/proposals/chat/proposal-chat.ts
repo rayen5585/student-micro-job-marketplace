@@ -66,7 +66,7 @@ export class ProposalChat implements OnInit, OnDestroy {
   private location = inject(Location);
 
   proposalId = Number(this.route.snapshot.paramMap.get('id'));
-  me = Number(localStorage.getItem('userId'));
+  me = typeof localStorage !== 'undefined' ? Number(localStorage.getItem('userId') ?? localStorage.getItem('studentId')) : 0;
 
   info = signal<ChatInfo | null>(null);
   draft = signal('');
@@ -84,12 +84,14 @@ export class ProposalChat implements OnInit, OnDestroy {
   });
 
   ngOnInit() {
+    if (typeof window === 'undefined') return;
+    this.me = Number(localStorage.getItem('userId') ?? localStorage.getItem('studentId'));
     this.load();
     this.timer = setInterval(() => this.load(), 5000); // nجibou les messages jdod kol 5 thawen
   }
 
   ngOnDestroy() {
-    clearInterval(this.timer);
+    if (this.timer) clearInterval(this.timer);
   }
 
   load() {

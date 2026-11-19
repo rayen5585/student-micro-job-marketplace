@@ -45,7 +45,7 @@ export class StudentService {
 
   // Garde le jeton JWT dans le navigateur (s'il est présent dans la réponse)
   private saveToken(student: Student): void {
-    if (student.token) {
+    if (typeof localStorage !== 'undefined' && student.token) {
       localStorage.setItem('token', student.token);
     }
   }

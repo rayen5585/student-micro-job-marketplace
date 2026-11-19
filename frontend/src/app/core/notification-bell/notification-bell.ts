@@ -71,15 +71,17 @@ export class NotificationBell implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
+    if (typeof window === 'undefined') return;
     this.load();
     this.timer = setInterval(() => this.load(), 15000); // refresh kol 15 thenya
   }
 
   ngOnDestroy() {
-    clearInterval(this.timer);
+    if (this.timer) clearInterval(this.timer);
   }
 
   load() {
+    if (typeof localStorage === 'undefined') return;
     if (!localStorage.getItem('userId') && !localStorage.getItem('studentId')) return;
     this.social.notifications().subscribe({
       next: (r) => {

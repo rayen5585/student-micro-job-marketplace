@@ -141,12 +141,13 @@ export class AdminLayout implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
+    if (typeof window === 'undefined') return;
     this.admin.me().subscribe({ next: (u) => this.name.set(u.name) });
     this.timer = setInterval(() => this.time.set(this.now()), 1000);
   }
 
   ngOnDestroy() {
-    clearInterval(this.timer);
+    if (this.timer) clearInterval(this.timer);
   }
 
   private now() {

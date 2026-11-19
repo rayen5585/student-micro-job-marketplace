@@ -17,7 +17,7 @@ export class RoleChoice {
 
   // Appelée au clic sur une des deux zones : 'client' ou 'freelancer'
   choose(role: 'client' | 'freelancer'): void {
-    const id = Number(localStorage.getItem('studentId'));
+    const id = typeof localStorage !== 'undefined' ? Number(localStorage.getItem('studentId')) : null;
     if (!id) {
       this.router.navigate(['/sign-in']);
       return;
