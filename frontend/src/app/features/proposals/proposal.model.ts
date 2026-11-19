@@ -19,3 +19,42 @@ export interface CreateProposalDto {
   price: number;
   deliveryDays: number;
 }
+
+export interface AppNotification {
+  id: number;
+  userId: number;
+  message: string;
+  link?: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface ChatMessage {
+  id: number;
+  proposalId: number;
+  senderId: number;
+  body: string;
+  sender?: { id: number; name: string };
+  createdAt: string;
+}
+
+export interface ChatInfo {
+  proposal: {
+    id: number;
+    status: ProposalStatus;
+    jobTitle: string;
+    freelancer: { id: number; name: string };
+    owner: { id: number; name: string };
+  };
+  messages: ChatMessage[];
+}
+
+export interface ProposalRating {
+  id: number;
+  proposalId: number;
+  clientId: number;
+  freelancerId: number;
+  stars: number;
+  comment?: string | null;
+  createdAt?: string;
+}

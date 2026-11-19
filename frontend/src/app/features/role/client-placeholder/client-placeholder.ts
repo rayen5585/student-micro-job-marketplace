@@ -1,14 +1,19 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { Router } from '@angular/router';
 
-// Page TEMPORAIRE : à remplacer par la page client de ton ami quand tu fusionnes les projets.
-// Pour la remplacer : change le loadComponent de la route 'client' dans role.routes.ts, puis supprime ce dossier.
 @Component({
   selector: 'app-client-placeholder',
   template: `
     <div style="max-width: 600px; margin: 80px auto; padding: 20px; font-family: Arial, sans-serif; text-align: center;">
-      <h1>Page Client</h1>
-      <p>Ici s'affichera la page client de ton ami.</p>
+      <h2>Redirecting to Marketplace...</h2>
+      <p><a routerLink="/">Click here if you are not redirected automatically.</a></p>
     </div>
   `
 })
-export class ClientPlaceholder {}
+export class ClientPlaceholder implements OnInit {
+  private router = inject(Router);
+
+  ngOnInit(): void {
+    this.router.navigate(['/']);
+  }
+}

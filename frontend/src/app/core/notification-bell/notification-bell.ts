@@ -80,7 +80,7 @@ export class NotificationBell implements OnInit, OnDestroy {
   }
 
   load() {
-    if (!localStorage.getItem('userId')) return; // ma fama 7ata user mkhtar
+    if (!localStorage.getItem('userId') && !localStorage.getItem('studentId')) return;
     this.social.notifications().subscribe({
       next: (r) => {
         this.items.set(r.items);

@@ -15,6 +15,7 @@ import { AdminService } from '../../../features/admin/admin.service';
         <a routerLink="/search" routerLinkActive="active">🔍 Find gigs</a>
         <a routerLink="/jobs" routerLinkActive="active">💼 Jobs</a>
         <a routerLink="/proposals/mine" routerLinkActive="active">📨 My proposals</a>
+        <a routerLink="/profile" routerLinkActive="active">👤 Profile</a>
         @if (isAdmin()) {
           <a routerLink="/admin" class="admin-link">🛡️ Admin dashboard</a>
         }
