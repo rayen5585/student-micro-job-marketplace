@@ -10,8 +10,8 @@ import { Proposal, ProposalStatus } from '../proposal.model';
   template: `
     <div class="bids-header">
       <div>
-        <h2>📋 Pitches on Job #{{ jobId }}</h2>
-        <p class="bids-sub">Review competing student pitches, choose the best candidate, and manage completion.</p>
+        <h2>📋 Proposals on Job #{{ jobId }}</h2>
+        <p class="bids-sub">Review competing student proposals, choose the best candidate, and manage completion.</p>
       </div>
       <a class="btn-back" routerLink="/jobs">← Back to Jobs</a>
     </div>
@@ -23,7 +23,7 @@ import { Proposal, ProposalStatus } from '../proposal.model';
     @if (proposals().length === 0 && !error()) {
       <div class="empty-state">
         <span class="empty-icon">⏳</span>
-        <h3>No pitches received yet</h3>
+        <h3>No proposals received yet</h3>
         <p>Freelancer proposals will appear here as soon as students apply.</p>
       </div>
     }

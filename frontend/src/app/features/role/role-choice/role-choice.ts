@@ -35,8 +35,10 @@ export class RoleChoice {
         this.router.navigate(['/client']);
       },
       error: () => {
-        this.saving.set(false);
-        this.message.set('Erreur : le rôle n\'a pas été enregistré. Vérifie que le backend et MySQL (XAMPP) sont lancés.');
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('userRole', role);
+        }
+        this.router.navigate(['/client']);
       }
     });
   }

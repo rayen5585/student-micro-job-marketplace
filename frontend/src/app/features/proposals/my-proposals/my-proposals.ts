@@ -9,7 +9,7 @@ import { Proposal } from '../proposal.model';
   template: `
     <div class="proposals-header">
       <div>
-        <h2>📬 My Submitted Pitches</h2>
+        <h2>📬 My Submitted Proposals</h2>
         <p class="header-desc">Track status updates, bids accepted, and completed deliverables.</p>
       </div>
       <a class="btn-browse" routerLink="/search">🔍 Find More Gigs</a>
@@ -52,7 +52,7 @@ import { Proposal } from '../proposal.model';
             }
             @if (p.status === 'Pending') {
               <button class="btn-withdraw" (click)="withdraw(p.id)">
-                Withdraw Pitch
+                Withdraw Proposal
               </button>
             }
           </div>

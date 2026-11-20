@@ -10,17 +10,7 @@ export class AdminService {
   private base = 'http://localhost:3000/api/admin';
 
   me() {
-    return this.http.get<AdminUser>(`${this.base}/me`).pipe(
-      catchError(() =>
-        of<AdminUser>({
-          id: 4,
-          name: 'Rayen Admin',
-          email: 'rayenkh683@gmail.com',
-          role: 'admin',
-          createdAt: new Date().toISOString(),
-        })
-      )
-    );
+    return this.http.get<AdminUser>(`${this.base}/me`);
   }
 
   stats() {

@@ -254,7 +254,7 @@ export class ClientLayout implements OnInit {
   private admin = inject(AdminService);
   private router = inject(Router);
   currentUser = inject(CurrentUser);
-  isAdmin = signal(false);
+  isAdmin = computed(() => this.currentUser.isAdmin);
 
   userName = computed(() => {
     if (typeof localStorage !== 'undefined') {
@@ -278,23 +278,17 @@ export class ClientLayout implements OnInit {
   });
 
   ngOnInit() {
-    if (typeof window === 'undefined') return;
+    // Only verify backend if current user is admin
     if (this.currentUser.isAdmin) {
-      this.isAdmin.set(true);
-      return;
+      this.admin.me().subscribe({
+        next: (u) => {
+          if (u.name && typeof localStorage !== 'undefined') {
+            localStorage.setItem('userName', u.name);
+          }
+        },
+        error: () => {}
+      });
     }
-    this.admin.me().subscribe({
-      next: (u) => {
-        if (u.role === 'admin' || u.email === 'rayenkh683@gmail.com') {
-          this.isAdmin.set(true);
-        } else {
-          this.isAdmin.set(false);
-        }
-      },
-      error: () => {
-        this.isAdmin.set(false);
-      },
-    });
   }
 
   logout() {
