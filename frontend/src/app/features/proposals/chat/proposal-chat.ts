@@ -8,56 +8,232 @@ import { ChatInfo } from '../proposal.model';
   selector: 'app-proposal-chat',
   imports: [DatePipe],
   template: `
-    <button class="back" (click)="back()">← Back</button>
+    <div class="chat-container">
+      <button class="btn-back" (click)="back()">← Back</button>
 
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
-    }
+      @if (error()) {
+        <div class="alert-error">{{ error() }}</div>
+      }
 
-    @if (info(); as i) {
-      <h2>💬 {{ i.proposal.jobTitle }}</h2>
-      <p class="sub">Conversation with <b>{{ other() }}</b></p>
-
-      <div class="box" #box>
-        @for (m of i.messages; track m.id) {
-          <div class="msg" [class.mine]="m.senderId === me">
-            <span>{{ m.body }}</span>
-            <small>{{ m.sender?.name }} · {{ m.createdAt | date: 'short' }}</small>
+      @if (info(); as i) {
+        <div class="chat-header">
+          <div>
+            <h2>💬 {{ i.proposal.jobTitle }}</h2>
+            <p class="chat-sub">Live direct message with <b>{{ other() }}</b></p>
           </div>
-        }
-        @if (i.messages.length === 0) {
-          <p class="empty">No messages yet. Say hello 👋</p>
-        }
-      </div>
+          <span class="status-badge" [class]="i.proposal.status.toLowerCase()">
+            {{ i.proposal.status }}
+          </span>
+        </div>
 
-      <div class="send">
-        <textarea
-          rows="2"
-          placeholder="Write a message... (Enter = send, Shift+Enter = new line)"
-          [value]="draft()"
-          (input)="draft.set($any($event.target).value)"
-          (keydown.enter)="onEnter($event)"
-        ></textarea>
-        <button [disabled]="!draft().trim() || sending()" (click)="send()">Send</button>
-      </div>
-    }
+        <div class="chat-box" #box>
+          @for (m of i.messages; track m.id) {
+            <div class="chat-msg" [class.mine]="m.senderId === me">
+              <div class="bubble">
+                <span class="body-text">{{ m.body }}</span>
+                <small class="meta-time">{{ m.sender?.name }} • {{ m.createdAt | date: 'shortTime' }}</small>
+              </div>
+            </div>
+          }
+          @if (i.messages.length === 0) {
+            <div class="chat-empty">
+              <span>👋</span>
+              <p>No messages yet. Start the conversation!</p>
+            </div>
+          }
+        </div>
+
+        <div class="chat-input-bar">
+          <textarea
+            rows="2"
+            placeholder="Type your message... (Enter = Send, Shift+Enter = New line)"
+            [value]="draft()"
+            (input)="draft.set($any($event.target).value)"
+            (keydown.enter)="onEnter($event)"
+          ></textarea>
+          <button class="btn-send" [disabled]="!draft().trim() || sending()" (click)="send()">
+            {{ sending() ? '...' : 'Send 🚀' }}
+          </button>
+        </div>
+      }
+    </div>
   `,
   styles: `
-    .back, .back:hover:not(:disabled) { background: none; color: var(--primary); padding: 0; margin-bottom: 12px; }
-    .sub { color: var(--muted); margin-top: -8px; }
-    .box {
-      height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    .chat-container {
+      max-width: 800px;
+      margin: 0 auto;
     }
-    .msg {
-      max-width: 75%; padding: 8px 12px; border-radius: 12px; align-self: flex-start;
-      background: rgba(127, 127, 127, 0.15); word-break: break-word; white-space: pre-wrap;
+
+    .btn-back {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid #1e2433;
+      color: #cbd5e1;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 16px;
+      transition: all 0.2s ease;
     }
-    .msg.mine { align-self: flex-end; background: var(--primary); color: #fff; }
-    .msg small { display: block; opacity: 0.7; font-size: 11px; margin-top: 2px; }
-    .empty { margin: auto; color: var(--muted); }
-    .send { display: flex; gap: 8px; margin-top: 12px; }
-    .send textarea { flex: 1; resize: none; }
+
+    .btn-back:hover {
+      background: rgba(0, 123, 255, 0.1);
+      border-color: #007BFF;
+      color: #389bff;
+    }
+
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .chat-header h2 {
+      margin: 0 0 4px;
+      font-size: 22px;
+    }
+
+    .chat-sub {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+    }
+
+    .status-badge.accepted {
+      background: rgba(0, 123, 255, 0.15);
+      border: 1px solid rgba(0, 123, 255, 0.35);
+      color: #389bff;
+    }
+
+    .status-badge.completed {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+    }
+
+    .chat-box {
+      height: 440px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #0d1017;
+      border: 1px solid #1e2433;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .chat-msg {
+      display: flex;
+      max-width: 75%;
+      align-self: flex-start;
+    }
+
+    .chat-msg.mine {
+      align-self: flex-end;
+    }
+
+    .bubble {
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: #161b26;
+      border: 1px solid #232a3b;
+      color: #e2e8f0;
+      word-break: break-word;
+      white-space: pre-wrap;
+      font-size: 14px;
+    }
+
+    .chat-msg.mine .bubble {
+      background: #007BFF;
+      border-color: #0062cc;
+      color: #ffffff;
+      box-shadow: 0 2px 12px rgba(0, 123, 255, 0.35);
+    }
+
+    .meta-time {
+      display: block;
+      font-size: 10px;
+      opacity: 0.7;
+      margin-top: 4px;
+    }
+
+    .chat-empty {
+      margin: auto;
+      text-align: center;
+      color: #64748b;
+    }
+
+    .chat-empty span {
+      font-size: 32px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .chat-input-bar {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .chat-input-bar textarea {
+      flex: 1;
+      padding: 12px 16px;
+      background: #0d1017;
+      border: 1px solid #1e2433;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 14px;
+      resize: none;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .chat-input-bar textarea:focus {
+      outline: none;
+      border-color: #007BFF;
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+    }
+
+    .btn-send {
+      padding: 0 24px;
+      background: #007BFF;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 123, 255, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .btn-send:hover:not(:disabled) {
+      background: #0062cc;
+      box-shadow: 0 6px 20px rgba(0, 123, 255, 0.55);
+    }
+
+    .alert-error {
+      padding: 12px 16px;
+      background: rgba(255, 7, 58, 0.12);
+      border: 1px solid rgba(255, 7, 58, 0.35);
+      border-radius: 10px;
+      color: #ff3b60;
+      margin-bottom: 16px;
+    }
   `,
 })
 export class ProposalChat implements OnInit, OnDestroy {
@@ -76,7 +252,6 @@ export class ProposalChat implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private lastCount = 0;
 
-  // esm el tarf el thani
   other = computed(() => {
     const p = this.info()?.proposal;
     if (!p) return '';
@@ -87,7 +262,7 @@ export class ProposalChat implements OnInit, OnDestroy {
     if (typeof window === 'undefined') return;
     this.me = Number(localStorage.getItem('userId') ?? localStorage.getItem('studentId'));
     this.load();
-    this.timer = setInterval(() => this.load(), 5000); // nجibou les messages jdod kol 5 thawen
+    this.timer = setInterval(() => this.load(), 5000);
   }
 
   ngOnDestroy() {
@@ -103,7 +278,7 @@ export class ProposalChat implements OnInit, OnDestroy {
           this.lastCount = data.messages.length;
           setTimeout(() => {
             const el = this.box()?.nativeElement;
-            if (el) el.scrollTop = el.scrollHeight; // nنزlou lel a5er
+            if (el) el.scrollTop = el.scrollHeight;
           });
         }
       },
@@ -113,7 +288,7 @@ export class ProposalChat implements OnInit, OnDestroy {
 
   onEnter(e: Event) {
     const k = e as KeyboardEvent;
-    if (k.shiftKey) return; // Shift+Enter = sattar jdid
+    if (k.shiftKey) return;
     k.preventDefault();
     this.send();
   }

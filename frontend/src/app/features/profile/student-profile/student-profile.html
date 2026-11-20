@@ -3,49 +3,62 @@
   @if (student(); as s) {
     <div class="profile-header">
       <div class="avatar">
-        {{ s.name.charAt(0) }}
+        {{ s.name.charAt(0).toUpperCase() }}
       </div>
 
       <div class="profile-info">
-        <h1>{{ s.name }}</h1>
-        <p>{{ s.email }}</p>
-        <span class="badge rounded-pill text-bg-success">Freelancer · Disponible pour travailler</span>
+        <div class="name-row">
+          <h1>{{ s.name }}</h1>
+          <span class="role-badge" [class.freelancer]="s.role === 'freelancer'">
+            {{ s.role === 'freelancer' ? '⚡ Freelancer' : '💼 Client' }}
+          </span>
+        </div>
+        <p class="profile-email">{{ s.email }}</p>
+        <span class="status-indicator">
+          <span class="dot"></span> Active University Student
+        </span>
       </div>
 
-      <button class="btn btn-primary" (click)="beginEdit()">
-        Modifier le profil
+      <button class="btn-edit-profile" (click)="beginEdit()">
+        ✏️ Edit Profile
       </button>
     </div>
 
     @if (editMode() && editStudent(); as edit) {
-      <section class="profile-section">
-        <h2>Modifier mon profil</h2>
+      <section class="profile-section edit-section">
+        <h2>Edit Profile Information</h2>
 
-        <label>Nom :</label>
-        <input type="text" class="form-control" [(ngModel)]="edit.name">
+        <div class="edit-fields">
+          <div class="field-item">
+            <label>Full Name:</label>
+            <input type="text" [(ngModel)]="edit.name" placeholder="Full Name">
+          </div>
 
-        <label>Email :</label>
-        <input type="email" class="form-control" [(ngModel)]="edit.email">
+          <div class="field-item">
+            <label>Student Email:</label>
+            <input type="email" [(ngModel)]="edit.email" placeholder="Email">
+          </div>
 
-        <label>Portfolio :</label>
-        <input type="text" class="form-control" [(ngModel)]="edit.portfolio">
+          <div class="field-item">
+            <label>Portfolio / GitHub / LinkedIn URL:</label>
+            <input type="text" [(ngModel)]="edit.portfolio" placeholder="https://github.com/username">
+          </div>
 
-        <label>Compétences :</label>
-        <label>Ajouter une compétence :</label>
-        <div class="skill-input">
-          <input
-            type="text"
-            class="form-control"
-            [(ngModel)]="newSkill"
-            placeholder="Exemple : Python"
-          >
-
-          <button class="btn btn-primary" (click)="addSkill()">
-            Ajouter
-          </button>
+          <div class="field-item">
+            <label>Add Skill Tag:</label>
+            <div class="skill-input">
+              <input
+                type="text"
+                [(ngModel)]="newSkill"
+                placeholder="e.g. Python, Figma, React"
+                (keydown.enter)="addSkill()"
+              >
+              <button class="btn-add-skill" (click)="addSkill()">+ Add</button>
+            </div>
+          </div>
         </div>
 
-        <div class="skills-list">
+        <div class="skills-list edit-list">
           @for (skill of edit.skills; track skill) {
             <app-skill-tag
               [name]="skill"
@@ -54,40 +67,49 @@
           }
         </div>
 
-        <button class="btn btn-primary mt-3" (click)="saveProfile()">
-          Enregistrer
-        </button>
-
-        <button class="btn btn-secondary mt-3 ms-2" (click)="cancelEdit()">
-          Annuler
-        </button>
+        <div class="edit-actions">
+          <button class="btn-save" (click)="saveProfile()">✓ Save Changes</button>
+          <button class="btn-cancel" (click)="cancelEdit()">Cancel</button>
+        </div>
       </section>
     }
 
     <section class="profile-section">
-      <h2>Mes compétences ({{ skillsCount() }})</h2>
+      <div class="section-title">
+        <h2>Skills & Expertise ({{ skillsCount() }})</h2>
+        <small>Tags used to match you with campus jobs</small>
+      </div>
 
       <div class="skills-list">
         @for (skill of s.skills; track skill) {
           <app-skill-tag [name]="skill" />
         }
+        @if (s.skills.length === 0) {
+          <p class="no-data">No skill tags added yet. Click "Edit Profile" to add some!</p>
+        }
       </div>
     </section>
 
     <section class="profile-section">
-      <h2>Mon portfolio</h2>
+      <div class="section-title">
+        <h2>Portfolio & Project Links</h2>
+        <small>External showcase of your past work</small>
+      </div>
 
       @if (s.portfolio) {
-        <a [href]="s.portfolio" target="_blank">
-          Voir mon portfolio
+        <a [href]="s.portfolio" target="_blank" class="portfolio-link">
+          🔗 {{ s.portfolio }} ↗
         </a>
       } @else {
-        <p>Aucun portfolio ajouté.</p>
+        <p class="no-data">No portfolio link provided yet.</p>
       }
     </section>
 
   } @else {
-    <p>Chargement du profil...</p>
+    <div class="loading-profile">
+      <div class="spinner"></div>
+      <p>Loading student profile...</p>
+    </div>
   }
 
 </div>

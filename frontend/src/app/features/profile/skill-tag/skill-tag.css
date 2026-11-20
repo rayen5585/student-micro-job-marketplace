@@ -2,24 +2,37 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #eff6ff;
-  color: #2563eb;
-  padding: 8px 14px;
-  border-radius: 20px;
-  font-size: 14px;
-  font-weight: bold;
+  background: rgba(0, 123, 255, 0.12);
+  border: 1px solid rgba(0, 123, 255, 0.35);
+  color: #389bff;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.skill-tag:hover {
+  background: rgba(0, 123, 255, 0.2);
+  box-shadow: 0 0 10px rgba(0, 123, 255, 0.25);
 }
 
 .remove-skill {
   border: none;
   background: transparent;
-  color: #dc2626;
-  font-size: 18px;
-  font-weight: bold;
+  color: #FF073A;
+  font-size: 16px;
+  font-weight: 800;
   cursor: pointer;
   padding: 0 2px;
+  line-height: 1;
+  box-shadow: none;
 }
 
 .remove-skill:hover {
-  color: #991b1b;
+  color: #ff3b60;
+  text-shadow: 0 0 8px rgba(255, 7, 58, 0.6);
+  background: transparent;
+  box-shadow: none;
+  transform: scale(1.15);
 }

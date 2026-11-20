@@ -10,37 +10,35 @@ import { AdminService } from '../../../features/admin/admin.service';
     <div class="shell">
       <aside class="sidebar">
         <div class="brand">
-          <span class="logo">M</span>
+          <span class="logo">⚡</span>
           <div>
             <strong>Micro-Jobs</strong>
-            <small>Admin panel</small>
+            <small>Admin Portal</small>
           </div>
         </div>
 
-        <span class="section">NAVIGATION</span>
+        <span class="section">CONTROL PANEL</span>
         <nav>
           <a routerLink="/admin/dashboard" routerLinkActive="active">📊 Overview</a>
           <a routerLink="/admin/users" routerLinkActive="active">👥 Users</a>
           <a routerLink="/admin/jobs" routerLinkActive="active">💼 Jobs</a>
-          <a routerLink="/admin/proposals" routerLinkActive="active">📨 Proposals</a>
+          <a routerLink="/admin/proposals" routerLinkActive="active">📬 Proposals</a>
         </nav>
 
         <div class="clock">
           <b>{{ time() }}</b>
-          <small>Local time</small>
+          <small>System Time</small>
         </div>
 
-        <a routerLink="/" class="exit">⎋ Back to site</a>
+        <a routerLink="/client" class="exit">⎋ Back to Marketplace</a>
       </aside>
 
       <div class="main">
         <header class="topbar">
           <div class="hello">
             <h1>Hi, {{ name() }}! Welcome back.</h1>
-            <small>Manage your users, jobs and proposals in one place.</small>
+            <small>Platform monitoring, user permissions, and content moderation.</small>
           </div>
-
-          <input class="search" type="search" placeholder="Search anything..." />
 
           <app-user-switch />
           <span class="avatar">{{ initial() }}</span>
@@ -54,80 +52,86 @@ import { AdminService } from '../../../features/admin/admin.service';
   `,
   styles: `
     .shell {
-      --bg: #121317;
-      --card: #1c1d24;
+      --bg: #000000;
+      --card: #0d1017;
       --text: #f3f4f6;
-      --muted: #9ca3af;
-      --border: #2a2c36;
-      --primary: #f97316;
-      --primary-dark: #ea580c;
-      --accent: #14b8a6;
+      --muted: #94a3b8;
+      --border: #1e2433;
+      --primary: #007BFF;
+      --primary-dark: #0062cc;
+      --accent: #FF073A;
       display: grid;
-      grid-template-columns: 250px 1fr;
+      grid-template-columns: 260px 1fr;
       min-height: 100vh;
       background: var(--bg);
       color: var(--text);
-      gap: 16px;
-      padding: 16px;
+      gap: 20px;
+      padding: 20px;
+      font-family: inherit;
     }
-    @media (max-width: 860px) { .shell { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } }
 
     .sidebar {
-      background: linear-gradient(180deg, #5b3a1f 0%, #3b2412 100%);
-      border: 1px solid #6b4423;
+      background: #080a0f;
+      border: 1px solid #1e2433;
       border-radius: 20px;
-      padding: 16px;
+      padding: 24px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      gap: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     }
     .brand {
       display: flex; align-items: center; gap: 12px;
-      background: rgba(0, 0, 0, 0.35); border-radius: 14px; padding: 12px;
+      background: rgba(0, 123, 255, 0.08); border: 1px solid rgba(0, 123, 255, 0.25);
+      border-radius: 14px; padding: 12px 16px;
     }
-    .brand small { display: block; color: #d6b38a; font-size: 11px; }
+    .brand small { display: block; color: #389bff; font-size: 11px; font-weight: 700; }
     .logo {
       width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
-      background: linear-gradient(135deg, #fb923c, #ea580c); color: #fff; font-weight: 800;
+      background: #007BFF; color: #fff; font-size: 18px; font-weight: 800;
+      box-shadow: 0 0 15px rgba(0, 123, 255, 0.5);
     }
     .section {
-      font-size: 11px; letter-spacing: 1px; color: #1b1208; font-weight: 800;
-      background: #f5b66b; align-self: flex-start; padding: 2px 8px; border-radius: 4px;
+      font-size: 10px; letter-spacing: 1px; color: #389bff; font-weight: 800;
+      background: rgba(0, 123, 255, 0.12); align-self: flex-start; padding: 3px 8px; border-radius: 6px;
     }
     nav { display: flex; flex-direction: column; gap: 8px; }
     nav a {
-      color: #e5d3bd; background: rgba(0, 0, 0, 0.4);
-      padding: 12px 14px; border-radius: 12px; border-left: 3px solid transparent;
-      transition: transform 0.15s, background 0.15s;
+      color: #94a3b8; background: transparent;
+      padding: 12px 16px; border-radius: 12px; border-left: 3px solid transparent;
+      transition: all 0.2s ease; font-weight: 600; font-size: 14px;
+      text-decoration: none;
     }
-    nav a:hover { background: rgba(0, 0, 0, 0.6); text-decoration: none; transform: translateX(3px); }
-    nav a.active { background: rgba(0, 0, 0, 0.7); border-left-color: #fb923c; color: #fff; }
+    nav a:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; transform: translateX(3px); }
+    nav a.active { background: rgba(0, 123, 255, 0.15); border-left-color: #007BFF; color: #389bff; }
     .clock {
-      margin-top: auto; background: #0b0b0d; border-radius: 12px; padding: 12px;
-      font-family: 'Consolas', monospace; color: #f5b66b;
+      margin-top: auto; background: #0c0f16; border: 1px solid #1a202c; border-radius: 12px; padding: 14px;
+      font-family: 'Consolas', monospace; color: #389bff;
     }
-    .clock b { font-size: 24px; display: block; }
-    .clock small { color: #8a7a66; }
+    .clock b { font-size: 22px; display: block; }
+    .clock small { color: #64748b; font-size: 11px; }
     .exit {
-      background: linear-gradient(180deg, #ef4444, #b91c1c); color: #fff; text-align: center;
-      padding: 12px; border-radius: 12px; font-weight: 700;
+      background: rgba(255, 7, 58, 0.12); border: 1px solid rgba(255, 7, 58, 0.35);
+      color: #ff3b60; text-align: center;
+      padding: 12px; border-radius: 12px; font-weight: 700; font-size: 13px;
+      text-decoration: none; transition: all 0.2s ease;
     }
-    .exit:hover { text-decoration: none; filter: brightness(1.1); }
+    .exit:hover { background: #FF073A; color: #ffffff; box-shadow: 0 0 16px rgba(255, 7, 58, 0.4); }
 
-    .main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
     .topbar {
-      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      background: #080a0f; border: 1px solid #1e2433;
+      border-radius: 18px; padding: 16px 24px;
     }
     .hello { flex: 1; min-width: 220px; }
-    .hello h1 { margin: 0; font-size: 18px; }
+    .hello h1 { margin: 0 0 4px; font-size: 20px; }
     .hello small { color: var(--muted); }
-    .search { min-width: 200px; background: #14151a; border-radius: 999px; }
     .avatar {
-      width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
-      background: linear-gradient(135deg, #fb923c, #ea580c); font-weight: 800; color: #fff;
+      width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+      background: #007BFF; font-weight: 800; color: #fff;
+      box-shadow: 0 0 15px rgba(0, 123, 255, 0.4);
     }
     .content { min-width: 0; }
   `,
