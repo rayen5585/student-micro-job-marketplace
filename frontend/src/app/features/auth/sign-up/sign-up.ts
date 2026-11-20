@@ -3,7 +3,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { Router, RouterLink } from '@angular/router';
 import { StudentService } from '../../../core/student.service';
 
-declare const google: any; // "google" vient du script chargé dans index.html
+declare const google: any;
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   return group.get('password')?.value === group.get('confirmPassword')?.value
@@ -30,7 +30,8 @@ export class SignUp {
       lastName: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]],
-      confirmPassword: ['', Validators.required]
+      confirmPassword: ['', Validators.required],
+      role: ['client', Validators.required],
     },
     { validators: passwordsMatch }
   );
@@ -40,10 +41,17 @@ export class SignUp {
       this.form.markAllAsTouched();
       return;
     }
-    const { firstName, lastName, email, password } = this.form.getRawValue();
-    const name = `${firstName} ${lastName}`.trim(); // "Prénom Nom"
+    const { firstName, lastName, email, password, role } = this.form.getRawValue();
+    const name = `${firstName} ${lastName}`.trim();
     this.studentService
-      .createStudent({ name, email, password, skills: [], portfolio: '' })
+      .createStudent({
+        name,
+        email,
+        password,
+        role: role as 'client' | 'freelancer',
+        skills: [],
+        portfolio: ''
+      })
       .subscribe({
         next: () => this.router.navigate(['/sign-in']),
         error: (e) => this.error.set(
@@ -52,24 +60,34 @@ export class SignUp {
       });
   }
 
-  // Inscription / connexion avec Google
+  setRole(role: 'client' | 'freelancer') {
+    this.form.controls.role.setValue(role);
+  }
+
   googleLogin(): void {
     const client = google.accounts.oauth2.initTokenClient({
-      client_id: 'TON_CLIENT_ID.apps.googleusercontent.com', // à remplacer par ton Client ID
-      scope: 'email profile',                                 // on demande email + nom
-      callback: (res: any) => {                               // exécuté après le choix du compte
+      client_id: 'TON_CLIENT_ID.apps.googleusercontent.com',
+      scope: 'email profile',
+      callback: (res: any) => {
         this.studentService.googleLogin(res.access_token).subscribe({
           next: (student) => {
             if (typeof localStorage !== 'undefined') {
-              localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
+              localStorage.setItem('studentId', String(student.id));
               localStorage.setItem('userId', String(student.id));
+              if (student.role) {
+                localStorage.setItem('userRole', student.role);
+              }
             }
-            this.router.navigate(['/role']);
+            if (student.role) {
+              this.router.navigate(['/client']);
+            } else {
+              this.router.navigate(['/role']);
+            }
           },
           error: () => this.error.set('Erreur Google : vérifie que le backend et MySQL (XAMPP) sont lancés.')
         });
       }
     });
-    client.requestAccessToken(); // ouvre la fenêtre Google
+    client.requestAccessToken();
   }
 }

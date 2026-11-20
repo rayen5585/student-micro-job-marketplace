@@ -19,7 +19,8 @@ function validateBody(body, partial = false) {
 }
 
 exports.list = wrap(async (req, res) => {
-  res.json(await service.list());
+  const postedBy = req.query.postedBy ? Number(req.query.postedBy) : null;
+  res.json(await service.list(postedBy));
 });
 
 exports.getOne = wrap(async (req, res) => {

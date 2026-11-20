@@ -3,9 +3,10 @@ const Proposal = require('../proposals/proposal.model');
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
-// List all jobs (newest first)
-function list() {
-  return Job.findAll({ order: [['createdAt', 'DESC']] });
+// List jobs (newest first, optional filter by postedBy)
+function list(postedBy = null) {
+  const where = postedBy ? { postedBy } : {};
+  return Job.findAll({ where, order: [['createdAt', 'DESC']] });
 }
 
 // Get a single job by id

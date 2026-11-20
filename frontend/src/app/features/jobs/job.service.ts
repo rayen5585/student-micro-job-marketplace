@@ -7,8 +7,9 @@ export class JobService {
   private http = inject(HttpClient);
   private base = 'http://localhost:3000/api/jobs';
 
-  list() {
-    return this.http.get<Job[]>(this.base);
+  list(postedBy?: number | null) {
+    const url = postedBy ? `${this.base}?postedBy=${postedBy}` : this.base;
+    return this.http.get<Job[]>(url);
   }
 
   getOne(id: number) {

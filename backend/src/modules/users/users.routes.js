@@ -55,7 +55,7 @@ router.get('/students/:id', verifyToken, async (req, res) => {
 
 // POST - Crée un nouvel étudiant              (SQL avant : INSERT INTO students ...)
 router.post('/students', async (req, res) => {
-  const { name, email, skills, portfolio, password } = req.body;
+  const { name, email, skills, portfolio, password, role } = req.body;
 
   if (!name || !email) {
     return res.status(400).json({ error: 'Name et Email sont requis' });
@@ -67,7 +67,8 @@ router.post('/students', async (req, res) => {
       email,
       password: password ? hashPassword(password) : null,
       skills: skills || [],
-      portfolio: portfolio || ''
+      portfolio: portfolio || '',
+      role: role && ['client', 'freelancer'].includes(role) ? role : (role || null)
     });
     res.status(201).json(format(student));
   } catch (e) {

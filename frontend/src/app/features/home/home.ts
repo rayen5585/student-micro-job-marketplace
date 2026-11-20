@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CurrentUser } from '../../core/current-user';
 
 @Component({
   selector: 'app-home',
@@ -15,13 +16,23 @@ import { RouterLink } from '@angular/router';
       <p class="hero-desc">
         Post small micro-tasks, submit tailored pitches, and connect client students with talented freelancers.
       </p>
+
       <div class="hero-actions">
-        <a class="btn-primary-glow" routerLink="/jobs/new">
-          <span>+ Post a New Job</span>
-        </a>
-        <a class="btn-ghost-glow" routerLink="/search">
-          <span>🔍 Browse Active Gigs</span>
-        </a>
+        @if (currentUser.isClient) {
+          <a class="btn-primary-glow" routerLink="/jobs/new">
+            <span>+ Post a New Job</span>
+          </a>
+          <a class="btn-ghost-glow" routerLink="/jobs">
+            <span>💼 View My Posted Jobs</span>
+          </a>
+        } @else {
+          <a class="btn-primary-glow" routerLink="/search">
+            <span>🔍 Browse Active Gigs</span>
+          </a>
+          <a class="btn-ghost-glow" routerLink="/proposals/mine">
+            <span>📬 My Proposals</span>
+          </a>
+        }
       </div>
 
       <!-- Quick Metrics Strip -->
@@ -43,70 +54,71 @@ import { RouterLink } from '@angular/router';
       </div>
     </section>
 
-    <!-- Main Features Grid -->
+    <!-- Main Features Grid: Freelance Services & Campus Collaboration -->
     <div class="features-grid">
-      <!-- Proposals & Bidding Feature -->
+      <!-- Freelance Services Card -->
       <article class="feature-card">
-        <div class="card-tag blue-tag">STUDENT 3</div>
-        <div class="card-icon-wrap blue">📬</div>
-        <h2>Proposals & Pitches</h2>
-        <p class="card-sub">Real-time proposal management, status workflows, and bid negotiation.</p>
+        <div class="card-tag blue-tag">TOP SERVICES</div>
+        <div class="card-icon-wrap blue">🎨</div>
+        <h2>Popular Freelance Gigs</h2>
+        <p class="card-sub">Browse in-demand categories or pitch your technical and creative skills.</p>
 
         <div class="spec-list">
           <div class="spec-item">
-            <span class="spec-check">✓</span>
-            <span>Lifecycle: <b>Pending → Accepted → Completed</b></span>
+            <span class="spec-check">🎨</span>
+            <span><b>UI/UX & Design:</b> Figma mockups, logos, brand assets, social posters</span>
           </div>
           <div class="spec-item">
-            <span class="spec-check">✓</span>
-            <span>Automatic rejection of competing bids upon acceptance</span>
+            <span class="spec-check">💻</span>
+            <span><b>Code & Development:</b> Angular, Python, fullstack debugging, APIs</span>
           </div>
           <div class="spec-item">
-            <span class="spec-check">✓</span>
-            <span>Direct in-app messaging and completed gig ratings</span>
+            <span class="spec-check">📚</span>
+            <span><b>Academic Tutoring:</b> Calculus, Physics, exam preparation, translations</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-check">🎬</span>
+            <span><b>Media Production:</b> Video editing, podcast audio, animations</span>
           </div>
         </div>
 
         <div class="card-actions">
-          <a class="btn-card blue" routerLink="/proposals/mine">View My Proposals →</a>
-        </div>
-
-        <div class="quick-jump">
-          <label>
-            <span>Quick Pitch by Job ID:</span>
-            <div class="input-row">
-              <input type="number" min="1" [value]="jobId()" (input)="jobId.set($any($event.target).value)" />
-              <a class="btn-outline-sm" [routerLink]="['/proposals/new', jobId()]">Send Pitch</a>
-              <a class="btn-outline-sm" [routerLink]="['/proposals/job', jobId()]">View Bids</a>
-            </div>
-          </label>
+          <a class="btn-card blue" routerLink="/search">Explore Available Gigs →</a>
         </div>
       </article>
 
-      <!-- Search & Text Indexing Feature -->
+      <!-- Client & Trust Card -->
       <article class="feature-card">
-        <div class="card-tag neon-tag">STUDENT 4</div>
-        <div class="card-icon-wrap neon">⚡</div>
-        <h2>Smart Search & Sorting</h2>
-        <p class="card-sub">Text-indexed job discovery with faceted filtering and ranking algorithms.</p>
+        <div class="card-tag neon-tag">PEER-TO-PEER TRUST</div>
+        <div class="card-icon-wrap neon">🛡️</div>
+        <h2>Safe Campus Hiring</h2>
+        <p class="card-sub">A transparent, zero-commission marketplace created specifically for university peers.</p>
 
         <div class="spec-list">
           <div class="spec-item">
             <span class="spec-check neon">✓</span>
-            <span>MySQL FULLTEXT text indexing across job descriptions</span>
+            <span><b>Zero Commission:</b> 100% of the budget goes directly to the student</span>
           </div>
           <div class="spec-item">
             <span class="spec-check neon">✓</span>
-            <span>Smart bid sorting: <b>Best Value, Lowest Price, Fastest Delivery</b></span>
+            <span><b>Fair Bid Comparisons:</b> Filter proposals by price and estimated delivery</span>
           </div>
           <div class="spec-item">
             <span class="spec-check neon">✓</span>
-            <span>Faceted tag navigation by skill (Design, Code, Tutor)</span>
+            <span><b>Real-Time Chat:</b> Coordinate project details and files in-app</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-check neon">✓</span>
+            <span><b>Star Ratings:</b> Build verified feedback upon successful delivery</span>
           </div>
         </div>
 
         <div class="card-actions">
-          <a class="btn-card neon" routerLink="/search">Explore Search Engine →</a>
+          @if (currentUser.isClient) {
+            <a class="btn-card neon" routerLink="/jobs/new">+ Post a Micro-Job →</a>
+          } @else {
+            <a class="btn-card neon" routerLink="/jobs">Browse Jobs List →</a>
+          }
         </div>
       </article>
     </div>
@@ -115,7 +127,7 @@ import { RouterLink } from '@angular/router';
     <section class="flow-card">
       <div class="flow-header">
         <h3>How a Micro-Job Works</h3>
-        <p>Simple, transparent four-step workflow from idea to payment.</p>
+        <p>Simple, transparent four-step workflow from task posting to delivery.</p>
       </div>
 
       <div class="steps-flow">
@@ -387,8 +399,8 @@ import { RouterLink } from '@angular/router';
     .spec-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-bottom: 24px;
+      gap: 12px;
+      margin-bottom: 28px;
     }
 
     .spec-item {
@@ -397,6 +409,7 @@ import { RouterLink } from '@angular/router';
       gap: 10px;
       font-size: 13px;
       color: #cbd5e1;
+      line-height: 1.5;
     }
 
     .spec-check {
@@ -411,12 +424,13 @@ import { RouterLink } from '@angular/router';
     .btn-card {
       display: inline-flex;
       align-items: center;
-      padding: 10px 18px;
+      padding: 11px 20px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 700;
       text-decoration: none;
       transition: all 0.2s ease;
+      margin-top: auto;
     }
 
     .btn-card.blue {
@@ -443,51 +457,6 @@ import { RouterLink } from '@angular/router';
       color: #ffffff;
     }
 
-    .quick-jump {
-      margin-top: 24px;
-      padding-top: 20px;
-      border-top: 1px dashed #1e2433;
-    }
-
-    .quick-jump label span {
-      display: block;
-      font-size: 12px;
-      color: #64748b;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-
-    .input-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .input-row input {
-      width: 80px;
-      padding: 8px 12px;
-      font-size: 13px;
-    }
-
-    .btn-outline-sm {
-      padding: 8px 14px;
-      border: 1px solid #283042;
-      border-radius: 8px;
-      color: #389bff;
-      font-size: 12px;
-      font-weight: 600;
-      text-decoration: none;
-      background: rgba(0, 123, 255, 0.08);
-      transition: all 0.15s ease;
-    }
-
-    .btn-outline-sm:hover {
-      background: rgba(0, 123, 255, 0.2);
-      border-color: #007BFF;
-      color: #ffffff;
-    }
-
     /* Flow Card */
     .flow-card {
       background: #090c12;
@@ -509,6 +478,7 @@ import { RouterLink } from '@angular/router';
     .flow-header p {
       margin: 0;
       font-size: 14px;
+      color: #94a3b8;
     }
 
     .steps-flow {
@@ -595,5 +565,5 @@ import { RouterLink } from '@angular/router';
   `,
 })
 export class Home {
-  jobId = signal('1');
+  currentUser = inject(CurrentUser);
 }

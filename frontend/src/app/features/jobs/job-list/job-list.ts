@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { JobService } from '../job.service';
@@ -11,8 +11,12 @@ import { CurrentUser } from '../../../core/current-user';
   template: `
     <div class="list-head">
       <div>
-        <h2>💼 Available Student Jobs</h2>
-        <p class="head-sub">Browse, bid, or manage student opportunities across campus.</p>
+        <h2>{{ currentUser.isClient ? '💼 My Posted Jobs' : '💼 Available Student Jobs' }}</h2>
+        <p class="head-sub">
+          {{ currentUser.isClient
+              ? 'Manage your posted gigs, review candidate pitches, and track project status.'
+              : 'Browse active student tasks, send competitive pitches, and earn money.' }}
+        </p>
       </div>
       @if (currentUser.isClient) {
         <a class="btn-create" routerLink="/jobs/new">+ Post a Job</a>
@@ -26,16 +30,18 @@ import { CurrentUser } from '../../../core/current-user';
     @if (loading()) {
       <div class="loading-state">
         <div class="spinner"></div>
-        <p>Loading active jobs...</p>
+        <p>Loading jobs...</p>
       </div>
     }
 
     @if (jobs().length === 0 && !loading()) {
       <div class="empty-state">
         <span class="empty-icon">📂</span>
-        <h3>No jobs posted yet</h3>
-        <p>Be the first student to publish a gig on campus!</p>
-        <a class="btn-create" routerLink="/jobs/new">+ Post First Job</a>
+        <h3>{{ currentUser.isClient ? "You haven't posted any jobs yet" : "No jobs posted yet" }}</h3>
+        <p>{{ currentUser.isClient ? 'Post a micro-job to receive pitches from talented student peers.' : 'Check back soon or browse the search engine.' }}</p>
+        @if (currentUser.isClient) {
+          <a class="btn-create" routerLink="/jobs/new">+ Post Your First Job</a>
+        }
       </div>
     }
 
@@ -147,6 +153,7 @@ import { CurrentUser } from '../../../core/current-user';
 
     .empty-state p {
       margin: 0 0 20px;
+      color: #94a3b8;
     }
 
     .jobs-grid {
@@ -334,9 +341,18 @@ export class JobList implements OnInit {
   private service = inject(JobService);
   currentUser = inject(CurrentUser);
 
-  jobs = signal<Job[]>([]);
+  rawJobs = signal<Job[]>([]);
   loading = signal(false);
   error = signal('');
+
+  // The client should only be able to see their own jobs and should not see jobs posted by other clients
+  jobs = computed(() => {
+    const list = this.rawJobs();
+    if (this.currentUser.isClient) {
+      return list.filter((j) => this.currentUser.isOwner(j.postedBy));
+    }
+    return list;
+  });
 
   ngOnInit() {
     this.load();
@@ -344,13 +360,22 @@ export class JobList implements OnInit {
 
   load() {
     this.loading.set(true);
-    this.service.list().subscribe({
-      next: (data) => { this.jobs.set(data); this.loading.set(false); },
-      error: (err) => { this.error.set(err.error?.message ?? 'Failed to load jobs'); this.loading.set(false); },
+    // If client, fetch only own jobs
+    const filterId = this.currentUser.isClient ? this.currentUser.id : null;
+    this.service.list(filterId).subscribe({
+      next: (data) => {
+        this.rawJobs.set(data);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.error.set(err.error?.message ?? 'Failed to load jobs');
+        this.loading.set(false);
+      },
     });
   }
 
   canPitch(j: Job): boolean {
+    // Client can NEVER pitch
     return this.currentUser.isFreelancer && !this.currentUser.isOwner(j.postedBy);
   }
 

@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SearchService } from '../search.service';
 import { JobSort, SearchResult } from '../search.model';
+import { CurrentUser } from '../../../core/current-user';
 
 @Component({
   selector: 'app-job-search',
@@ -130,9 +131,15 @@ import { JobSort, SearchResult } from '../search.model';
                   }
                 </span>
 
-                <a class="btn-send-pitch" [routerLink]="['/proposals/new', j.id]">
-                  Send Proposal →
-                </a>
+                @if (currentUser.isFreelancer) {
+                  <a class="btn-send-pitch" [routerLink]="['/proposals/new', j.id]">
+                    Send Proposal →
+                  </a>
+                } @else if (currentUser.isOwner(j.postedBy)) {
+                  <a class="btn-manage-link" [routerLink]="['/proposals/job', j.id]">
+                    View Bids (My Job) →
+                  </a>
+                }
               </footer>
             </article>
           }
@@ -566,6 +573,24 @@ import { JobSort, SearchResult } from '../search.model';
       color: #ffffff;
     }
 
+    .btn-manage-link {
+      background: rgba(0, 123, 255, 0.12);
+      border: 1px solid rgba(0, 123, 255, 0.35);
+      color: #389bff;
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-manage-link:hover {
+      background: #007BFF;
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(0, 123, 255, 0.55);
+    }
+
     .empty-results {
       text-align: center;
       padding: 60px 20px;
@@ -635,6 +660,7 @@ import { JobSort, SearchResult } from '../search.model';
 })
 export class JobSearch implements OnInit {
   private service = inject(SearchService);
+  currentUser = inject(CurrentUser);
 
   q = signal('');
   sort = signal<JobSort>('relevance');

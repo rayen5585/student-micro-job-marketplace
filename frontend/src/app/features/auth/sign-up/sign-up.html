@@ -38,6 +38,32 @@
         <p class="auth-muted-sm">Join the student micro-job ecosystem</p>
       </div>
 
+      <!-- Role selector in sign-up -->
+      <label class="auth-label">I want to join as: *</label>
+      <div class="role-selector-row">
+        <div
+          class="role-pill-option"
+          [class.active]="form.controls.role.value === 'client'"
+          (click)="setRole('client')">
+          <span class="role-badge-icon">💼</span>
+          <div class="role-details">
+            <strong>Client</strong>
+            <small>Hire students & post jobs</small>
+          </div>
+        </div>
+
+        <div
+          class="role-pill-option neon"
+          [class.active]="form.controls.role.value === 'freelancer'"
+          (click)="setRole('freelancer')">
+          <span class="role-badge-icon">⚡</span>
+          <div class="role-details">
+            <strong>Freelancer</strong>
+            <small>Find gigs & earn money</small>
+          </div>
+        </div>
+      </div>
+
       <div class="auth-social">
         <button type="button" class="auth-social-btn" (click)="googleLogin()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
@@ -54,14 +80,14 @@
 
       <div class="auth-row">
         <div>
-          <label class="auth-label" for="firstName">First Name</label>
+          <label class="auth-label" for="firstName">First Name *</label>
           <input id="firstName" class="auth-input" type="text" formControlName="firstName" placeholder="Alex">
           @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
             <p class="auth-error">First name is required.</p>
           }
         </div>
         <div>
-          <label class="auth-label" for="lastName">Last Name</label>
+          <label class="auth-label" for="lastName">Last Name *</label>
           <input id="lastName" class="auth-input" type="text" formControlName="lastName" placeholder="Smith">
           @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
             <p class="auth-error">Last name is required.</p>
@@ -69,13 +95,13 @@
         </div>
       </div>
 
-      <label class="auth-label" for="email">Student Email</label>
+      <label class="auth-label" for="email">Student Email *</label>
       <input id="email" class="auth-input" type="email" formControlName="email" placeholder="alex@university.tn">
       @if (form.controls.email.touched && form.controls.email.invalid) {
         <p class="auth-error">Please enter a valid email address.</p>
       }
 
-      <label class="auth-label" for="password">Password</label>
+      <label class="auth-label" for="password">Password *</label>
       <div class="auth-field">
         <input id="password" class="auth-input" [type]="showPassword() ? 'text' : 'password'" formControlName="password" placeholder="At least 6 characters">
         <button type="button" class="auth-eye" (click)="showPassword.set(!showPassword())"
@@ -87,7 +113,7 @@
         <p class="auth-error">Password must have at least 6 characters.</p>
       }
 
-      <label class="auth-label" for="confirmPassword">Confirm Password</label>
+      <label class="auth-label" for="confirmPassword">Confirm Password *</label>
       <div class="auth-field">
         <input id="confirmPassword" class="auth-input" [type]="showPassword() ? 'text' : 'password'" formControlName="confirmPassword" placeholder="Repeat your password">
       </div>

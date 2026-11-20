@@ -17,7 +17,6 @@ export const DEV_USERS: DevUser[] = [
 
 @Injectable({ providedIn: 'root' })
 export class CurrentUser {
-  // el id yet9ra men localStorage (el dropdown "Connected as" ykatbou)
   get id(): number | null {
     if (typeof localStorage === 'undefined') return null;
     const v = localStorage.getItem('userId') ?? localStorage.getItem('studentId');
@@ -30,6 +29,10 @@ export class CurrentUser {
   }
 
   get role(): UserRoleType | null {
+    if (typeof localStorage !== 'undefined') {
+      const storedRole = localStorage.getItem('userRole') as UserRoleType | null;
+      if (storedRole) return storedRole;
+    }
     return this.user?.role ?? null;
   }
 

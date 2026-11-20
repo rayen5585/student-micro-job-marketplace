@@ -128,9 +128,75 @@
 }
 
 .auth-muted-sm {
-  margin: 0 0 24px;
+  margin: 0 0 20px;
   color: #94a3b8;
   font-size: 14px;
+}
+
+/* Role Selector in Sign-Up */
+.role-selector-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.role-pill-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #080a0f;
+  border: 1px solid #222838;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.role-pill-option:hover {
+  background: #0d1017;
+  border-color: #2e374d;
+}
+
+.role-pill-option.active {
+  background: rgba(0, 123, 255, 0.12);
+  border-color: #007BFF;
+  box-shadow: 0 0 16px rgba(0, 123, 255, 0.3);
+}
+
+.role-pill-option.neon.active {
+  background: rgba(255, 7, 58, 0.12);
+  border-color: #FF073A;
+  box-shadow: 0 0 16px rgba(255, 7, 58, 0.3);
+}
+
+.role-badge-icon {
+  font-size: 22px;
+  flex: none;
+}
+
+.role-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.role-details strong {
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.role-details small {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.role-pill-option.active .role-details strong {
+  color: #389bff;
+}
+
+.role-pill-option.neon.active .role-details strong {
+  color: #ff3b60;
 }
 
 .auth-social {

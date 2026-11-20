@@ -28,8 +28,12 @@ export class RoleChoice {
 
     // On enregistre le rôle dans la base (PUT /api/students/:id avec { role })
     this.studentService.updateStudent(id, { role }).subscribe({
-      // Les deux zones (Client et Freelancer) ouvrent la même page : client layout (celle de ton ami)
-      next: () => this.router.navigate(['/client']),
+      next: () => {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('userRole', role);
+        }
+        this.router.navigate(['/client']);
+      },
       error: () => {
         this.saving.set(false);
         this.message.set('Erreur : le rôle n\'a pas été enregistré. Vérifie que le backend et MySQL (XAMPP) sont lancés.');

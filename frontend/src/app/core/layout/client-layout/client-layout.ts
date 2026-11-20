@@ -3,6 +3,7 @@ import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/rou
 import { UserSwitch } from '../../../shared/user-switch/user-switch';
 import { NotificationBell } from '../../notification-bell/notification-bell';
 import { AdminService } from '../../../features/admin/admin.service';
+import { CurrentUser } from '../../current-user';
 
 @Component({
   selector: 'app-client-layout',
@@ -24,7 +25,7 @@ import { AdminService } from '../../../features/admin/admin.service';
         <a routerLink="/proposals/mine" routerLinkActive="active">📬 My Proposals</a>
         <a routerLink="/profile" routerLinkActive="active">👤 Profile</a>
         @if (isAdmin()) {
-          <a routerLink="/admin" class="admin-link">🛡️ Admin</a>
+          <a routerLink="/admin/dashboard" routerLinkActive="active" class="admin-link">📊 Admin Dashboard</a>
         }
       </nav>
 
@@ -182,13 +183,21 @@ import { AdminService } from '../../../features/admin/admin.service';
 export class ClientLayout implements OnInit {
   private admin = inject(AdminService);
   private router = inject(Router);
+  currentUser = inject(CurrentUser);
   isAdmin = signal(false);
 
   ngOnInit() {
     if (typeof window === 'undefined') return;
+    if (this.currentUser.isAdmin) {
+      this.isAdmin.set(true);
+    }
     this.admin.me().subscribe({
       next: () => this.isAdmin.set(true),
-      error: () => this.isAdmin.set(false),
+      error: () => {
+        if (!this.currentUser.isAdmin) {
+          this.isAdmin.set(false);
+        }
+      },
     });
   }
 

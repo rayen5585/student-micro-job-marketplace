@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { StudentService } from '../../../core/student.service';
 
-declare const google: any; // "google" vient du script chargé dans index.html
+declare const google: any;
 
 @Component({
   selector: 'app-sign-in',
@@ -16,7 +16,7 @@ export class SignIn {
   private studentService = inject(StudentService);
   private router = inject(Router);
   message = signal('');
-  showPassword = signal(false); // true = mot de passe visible
+  showPassword = signal(false);
 
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -32,10 +32,19 @@ export class SignIn {
     this.studentService.login(email, password).subscribe({
       next: (student) => {
         if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
+          localStorage.setItem('studentId', String(student.id));
           localStorage.setItem('userId', String(student.id));
+          if (student.role) {
+            localStorage.setItem('userRole', student.role);
+          }
         }
-        this.router.navigate(['/role']);                    // on affiche les deux zones (choix du rôle)
+        // When a user signs up and selects Client or Freelancer, the system automatically
+        // recognizes and uses the role selected during registration without asking again.
+        if (student.role) {
+          this.router.navigate(['/client']);
+        } else {
+          this.router.navigate(['/role']);
+        }
       },
       error: (e) => this.message.set(
         e.status === 401 ? 'Email ou mot de passe incorrect.' : 'Erreur : le serveur ou MySQL (XAMPP) ne répond pas.'
@@ -46,21 +55,28 @@ export class SignIn {
   // Connexion / inscription avec Google
   googleLogin(): void {
     const client = google.accounts.oauth2.initTokenClient({
-      client_id: 'TON_CLIENT_ID.apps.googleusercontent.com', // à remplacer par ton Client ID
-      scope: 'email profile',                                 // on demande email + nom
-      callback: (res: any) => {                               // exécuté après le choix du compte
+      client_id: 'TON_CLIENT_ID.apps.googleusercontent.com',
+      scope: 'email profile',
+      callback: (res: any) => {
         this.studentService.googleLogin(res.access_token).subscribe({
           next: (student) => {
             if (typeof localStorage !== 'undefined') {
-              localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
+              localStorage.setItem('studentId', String(student.id));
               localStorage.setItem('userId', String(student.id));
+              if (student.role) {
+                localStorage.setItem('userRole', student.role);
+              }
             }
-            this.router.navigate(['/role']);
+            if (student.role) {
+              this.router.navigate(['/client']);
+            } else {
+              this.router.navigate(['/role']);
+            }
           },
           error: () => this.message.set('Erreur Google : vérifie que le backend et MySQL (XAMPP) sont lancés.')
         });
       }
     });
-    client.requestAccessToken(); // ouvre la fenêtre Google
+    client.requestAccessToken();
   }
 }

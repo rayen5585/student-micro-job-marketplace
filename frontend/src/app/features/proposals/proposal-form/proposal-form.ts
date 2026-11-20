@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProposalService } from '../proposal.service';
+import { CurrentUser } from '../../../core/current-user';
 
 @Component({
   selector: 'app-proposal-form',
@@ -54,8 +55,8 @@ import { ProposalService } from '../proposal.service';
         }
 
         <div class="form-actions">
-          <button type="submit" class="btn-submit" [disabled]="form.invalid || loading()">
-            {{ loading() ? 'Sending Pitch...' : '🚀 Submit Pitch' }}
+          <button type="submit" class="btn-submit" [disabled]="form.invalid || loading() || currentUser.isClient">
+            {{ loading() ? 'Sending Pitch...' : (currentUser.isClient ? 'Clients Cannot Bid' : '🚀 Submit Pitch') }}
           </button>
           <button type="button" class="btn-cancel" (click)="cancel()">Cancel</button>
         </div>
@@ -212,11 +213,12 @@ import { ProposalService } from '../proposal.service';
     }
   `,
 })
-export class ProposalForm {
+export class ProposalForm implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private service = inject(ProposalService);
+  currentUser = inject(CurrentUser);
 
   jobId = Number(this.route.snapshot.paramMap.get('jobId'));
   loading = signal(false);
@@ -233,11 +235,21 @@ export class ProposalForm {
     return this.form.controls;
   }
 
+  ngOnInit() {
+    if (this.currentUser.isClient) {
+      this.error.set('Clients cannot submit proposals. Only freelancers can pitch on jobs.');
+    }
+  }
+
   cancel() {
     this.router.navigate(['/jobs']);
   }
 
   submit() {
+    if (this.currentUser.isClient) {
+      this.error.set('Clients cannot submit proposals.');
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
