@@ -16,9 +16,8 @@ const TRANSITIONS = {
 
 // 1) Freelancer ysob proposal
 async function create(freelancerId, { jobId, coverLetter, price, deliveryDays }) {
-  const Student = require('../../models/Student');
-  const student = await Student.findByPk(freelancerId);
-  if (student && student.role === 'client') {
+  const user = await User.findByPk(freelancerId);
+  if (user && user.role === 'client') {
     throw httpError(403, 'Clients cannot submit proposals. Only freelancers can bid on jobs.');
   }
 

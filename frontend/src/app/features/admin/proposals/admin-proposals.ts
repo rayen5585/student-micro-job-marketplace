@@ -1,73 +1,132 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AdminService } from '../admin.service';
 import { Proposal } from '../../proposals/proposal.model';
 
 @Component({
   selector: 'app-admin-proposals',
-  imports: [DatePipe],
+  imports: [DatePipe, FormsModule],
   template: `
-    <div class="head">
-      <h2>📨 Proposals ({{ proposals().length }})</h2>
-      <label>
-        Status
-        <select (change)="setFilter($any($event.target).value)">
-          <option value="">All</option>
-          <option value="Pending">Pending</option>
-          <option value="Accepted">Accepted</option>
-          <option value="Rejected">Rejected</option>
-          <option value="Completed">Completed</option>
-        </select>
-      </label>
-    </div>
-    @if (error()) { <p class="error">{{ error() }}</p> }
+    <div class="proposals-page">
+      <div class="head">
+        <div>
+          <h2>📬 Proposals & Bids ({{ filteredProposals().length }})</h2>
+          <p class="sub">Track student pitches, verify agreed price, and moderate submissions.</p>
+        </div>
+        <div class="filters">
+          <select [(ngModel)]="status" class="select-box">
+            <option value="">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Accepted">Accepted</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
 
-    <table class="table">
-      <thead>
-        <tr><th>ID</th><th>Job</th><th>Freelancer</th><th>Price</th><th>Days</th><th>Status</th><th>Date</th><th></th></tr>
-      </thead>
-      <tbody>
-        @for (p of proposals(); track p.id) {
-          <tr>
-            <td>{{ p.id }}</td>
-            <td>{{ p.job?.title }}</td>
-            <td>{{ p.freelancer?.name }}</td>
-            <td>{{ p.price }} TND</td>
-            <td>{{ p.deliveryDays }}</td>
-            <td><span class="badge" [class]="p.status.toLowerCase()">{{ p.status }}</span></td>
-            <td>{{ p.createdAt | date: 'mediumDate' }}</td>
-            <td><button class="danger" (click)="remove(p)">Delete</button></td>
-          </tr>
-        }
-      </tbody>
-    </table>
+      @if (error()) { <div class="alert error">{{ error() }}</div> }
+      @if (success()) { <div class="alert success">{{ success() }}</div> }
+
+      <div class="table-card">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Target Job</th>
+              <th>Freelancer</th>
+              <th>Bid Price</th>
+              <th>Turnaround</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of filteredProposals(); track p.id) {
+              <tr>
+                <td>#{{ p.id }}</td>
+                <td><strong>{{ p.job?.title ?? ('Job #' + p.jobId) }}</strong></td>
+                <td>{{ p.freelancer?.name ?? ('Student #' + p.freelancerId) }}</td>
+                <td><span class="price-text">{{ p.price }} TND</span></td>
+                <td>{{ p.deliveryDays }} day(s)</td>
+                <td>
+                  <span class="badge" [class]="p.status.toLowerCase()">{{ p.status }}</span>
+                </td>
+                <td>{{ p.createdAt | date: 'mediumDate' }}</td>
+                <td>
+                  <button class="danger" (click)="remove(p)">Delete</button>
+                </td>
+              </tr>
+            }
+            @if (filteredProposals().length === 0) {
+              <tr>
+                <td colspan="8" class="empty">No proposals match the selected status filter.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
   `,
-  styles: `.head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }`,
+  styles: `
+    .proposals-page { display: flex; flex-direction: column; gap: 20px; }
+    .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .head h2 { margin: 0 0 4px; font-size: 22px; }
+    .sub { margin: 0; color: #94a3b8; font-size: 13px; }
+    .select-box { background: #0d1017; border: 1px solid #1e2433; color: #ffffff; padding: 8px 14px; border-radius: 10px; font-size: 13px; outline: none; }
+    .select-box:focus { border-color: #007BFF; }
+    .alert { padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+    .alert.error { background: rgba(255, 7, 58, 0.15); border: 1px solid rgba(255, 7, 58, 0.4); color: #ff3b60; }
+    .alert.success { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; }
+    .table-card { background: #0d1017; border: 1px solid #1e2433; border-radius: 16px; padding: 16px; overflow-x: auto; }
+    .table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+    .table th { padding: 12px 14px; color: #94a3b8; font-weight: 700; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #1e2433; }
+    .table td { padding: 14px; border-bottom: 1px solid #161b26; color: #cbd5e1; }
+    .table tr:hover { background: rgba(255, 255, 255, 0.02); }
+    .price-text { font-weight: 800; color: #007BFF; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
+    .badge.pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+    .badge.accepted { background: rgba(0, 123, 255, 0.15); color: #389bff; }
+    .badge.completed { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .badge.rejected { background: rgba(255, 7, 58, 0.15); color: #ff3b60; }
+    .danger { background: rgba(255, 7, 58, 0.15); border: 1px solid rgba(255, 7, 58, 0.35); color: #ff3b60; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .danger:hover { background: #FF073A; color: #ffffff; }
+    .empty { text-align: center; padding: 24px; color: #64748b; }
+  `,
 })
 export class AdminProposals implements OnInit {
   private service = inject(AdminService);
   proposals = signal<Proposal[]>([]);
   error = signal('');
-  private status = '';
+  success = signal('');
+  status = '';
 
-  ngOnInit() { this.load(); }
+  filteredProposals = computed(() => {
+    if (!this.status) return this.proposals();
+    return this.proposals().filter((p) => p.status === this.status);
+  });
+
+  ngOnInit() {
+    this.load();
+  }
 
   load() {
-    this.service.proposals(this.status).subscribe({
+    this.service.proposals().subscribe({
       next: (d) => this.proposals.set(d),
       error: (err) => this.error.set(err.error?.message ?? 'Failed to load proposals'),
     });
   }
 
-  setFilter(status: string) {
-    this.status = status;
-    this.load();
-  }
-
   remove(p: Proposal) {
     if (!confirm(`Delete proposal #${p.id}?`)) return;
+    this.error.set('');
     this.service.deleteProposal(p.id).subscribe({
-      next: () => this.load(),
+      next: () => {
+        this.success.set(`Proposal #${p.id} removed`);
+        this.load();
+        setTimeout(() => this.success.set(''), 3000);
+      },
       error: (err) => this.error.set(err.error?.message ?? 'Delete failed'),
     });
   }

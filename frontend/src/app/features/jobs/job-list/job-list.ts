@@ -71,7 +71,7 @@ import { CurrentUser } from '../../../core/current-user';
 
             <div class="action-buttons">
               @if (canPitch(j)) {
-                <a class="btn-pitch" [routerLink]="['/proposals/new', j.id]">⚡ Send Pitch</a>
+                <a class="btn-pitch" [routerLink]="['/proposals/new', j.id]">⚡ Send Proposal</a>
               }
               @if (canManage(j)) {
                 <a class="btn-manage" [routerLink]="['/proposals/job', j.id]">View Bids</a>
@@ -375,8 +375,9 @@ export class JobList implements OnInit {
   }
 
   canPitch(j: Job): boolean {
-    // Client can NEVER pitch
-    return this.currentUser.isFreelancer && !this.currentUser.isOwner(j.postedBy);
+    // Clients cannot submit proposals. Freelancers (and non-clients) can send proposals for any job they didn't post.
+    if (this.currentUser.isClient) return false;
+    return !this.currentUser.isOwner(j.postedBy);
   }
 
   canManage(j: Job): boolean {

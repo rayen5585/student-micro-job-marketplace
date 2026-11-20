@@ -1,43 +1,150 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AdminService } from '../admin.service';
-import { AdminUser } from '../admin.model';
+import { AdminUser, UserRole, UserStatus } from '../admin.model';
 
 @Component({
   selector: 'app-admin-users',
-  imports: [DatePipe],
+  imports: [DatePipe, FormsModule],
   template: `
-    <h2>👥 Users ({{ users().length }})</h2>
-    @if (error()) { <p class="error">{{ error() }}</p> }
+    <div class="users-page">
+      <div class="head">
+        <div>
+          <h2>👥 Platform Users ({{ filteredUsers().length }})</h2>
+          <p class="sub">Manage student accounts, modify roles, and moderate access.</p>
+        </div>
+        <div class="filters">
+          <input type="text" [(ngModel)]="search" placeholder="🔍 Search name or email..." class="search-box" />
+          <select [(ngModel)]="roleFilter" class="select-box">
+            <option value="">All Roles</option>
+            <option value="client">Clients</option>
+            <option value="freelancer">Freelancers</option>
+            <option value="admin">Administrators</option>
+          </select>
+        </div>
+      </div>
 
-    <table class="table">
-      <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th></th></tr></thead>
-      <tbody>
-        @for (u of users(); track u.id) {
-          <tr>
-            <td>{{ u.id }}</td>
-            <td>{{ u.name }}</td>
-            <td>{{ u.email }}</td>
-            <td>
-              <select [value]="u.role" (change)="changeRole(u, $any($event.target).value)">
-                <option value="user">user</option>
-                <option value="admin">admin</option>
-              </select>
-            </td>
-            <td>{{ u.createdAt | date: 'mediumDate' }}</td>
-            <td><button class="danger" (click)="remove(u)">Delete</button></td>
-          </tr>
-        }
-      </tbody>
-    </table>
+      @if (error()) { <div class="alert error">{{ error() }}</div> }
+      @if (success()) { <div class="alert success">{{ success() }}</div> }
+
+      <div class="table-card">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Joined Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of filteredUsers(); track u.id) {
+              <tr>
+                <td>#{{ u.id }}</td>
+                <td>
+                  <div class="user-row">
+                    <span class="user-avatar">{{ u.name.charAt(0).toUpperCase() }}</span>
+                    <strong>{{ u.name }}</strong>
+                  </div>
+                </td>
+                <td>{{ u.email }}</td>
+                <td>
+                  <select [value]="u.role" (change)="changeRole(u, $any($event.target).value)" class="role-select"
+                          [disabled]="u.email === 'rayenkh683@gmail.com'">
+                    <option value="client">Client</option>
+                    <option value="freelancer">Freelancer</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </td>
+                <td>
+                  <span class="status-pill" [class.suspended]="u.status === 'suspended'">
+                    {{ u.status === 'suspended' ? 'Suspended' : 'Active' }}
+                  </span>
+                </td>
+                <td>{{ u.createdAt | date: 'mediumDate' }}</td>
+                <td>
+                  <div class="actions">
+                    @if (u.email !== 'rayenkh683@gmail.com') {
+                      <button class="btn-suspend" (click)="toggleStatus(u)">
+                        {{ u.status === 'suspended' ? 'Activate' : 'Suspend' }}
+                      </button>
+                      <button class="danger" (click)="remove(u)">Delete</button>
+                    } @else {
+                      <span class="admin-shield">🛡️ Protected</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (filteredUsers().length === 0) {
+              <tr>
+                <td colspan="7" class="empty">No matching users found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `,
+  styles: `
+    .users-page { display: flex; flex-direction: column; gap: 20px; }
+    .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .head h2 { margin: 0 0 4px; font-size: 22px; }
+    .sub { margin: 0; color: #94a3b8; font-size: 13px; }
+    .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .search-box, .select-box {
+      background: #0d1017; border: 1px solid #1e2433; color: #ffffff; padding: 8px 14px; border-radius: 10px; font-size: 13px; outline: none;
+    }
+    .search-box:focus, .select-box:focus { border-color: #007BFF; }
+    .alert { padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+    .alert.error { background: rgba(255, 7, 58, 0.15); border: 1px solid rgba(255, 7, 58, 0.4); color: #ff3b60; }
+    .alert.success { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; }
+    .table-card { background: #0d1017; border: 1px solid #1e2433; border-radius: 16px; padding: 16px; overflow-x: auto; }
+    .table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+    .table th { padding: 12px 14px; color: #94a3b8; font-weight: 700; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #1e2433; }
+    .table td { padding: 14px; border-bottom: 1px solid #161b26; color: #cbd5e1; }
+    .table tr:hover { background: rgba(255, 255, 255, 0.02); }
+    .user-row { display: flex; align-items: center; gap: 10px; }
+    .user-avatar { width: 28px; height: 28px; border-radius: 50%; background: #007BFF; color: #ffffff; display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+    .role-select { background: #080a0f; border: 1px solid #1e2433; color: #389bff; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
+    .status-pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .status-pill.suspended { background: rgba(255, 7, 58, 0.15); color: #ff3b60; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .btn-suspend { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .danger { background: rgba(255, 7, 58, 0.15); border: 1px solid rgba(255, 7, 58, 0.35); color: #ff3b60; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .danger:hover { background: #FF073A; color: #ffffff; }
+    .admin-shield { font-size: 11px; font-weight: 800; color: #f59e0b; }
+    .empty { text-align: center; padding: 24px; color: #64748b; }
   `,
 })
 export class AdminUsers implements OnInit {
   private service = inject(AdminService);
   users = signal<AdminUser[]>([]);
   error = signal('');
+  success = signal('');
 
-  ngOnInit() { this.load(); }
+  search = '';
+  roleFilter = '';
+
+  filteredUsers = computed(() => {
+    let list = this.users();
+    if (this.roleFilter) {
+      list = list.filter((u) => u.role === this.roleFilter);
+    }
+    if (this.search.trim()) {
+      const q = this.search.toLowerCase();
+      list = list.filter((u) => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+    }
+    return list;
+  });
+
+  ngOnInit() {
+    this.load();
+  }
 
   load() {
     this.service.users().subscribe({
@@ -46,19 +153,42 @@ export class AdminUsers implements OnInit {
     });
   }
 
-  changeRole(u: AdminUser, role: 'user' | 'admin') {
+  changeRole(u: AdminUser, role: UserRole) {
     this.error.set('');
     this.service.setRole(u.id, role).subscribe({
-      next: () => this.load(),
-      error: (err) => { this.error.set(err.error?.message ?? 'Action failed'); this.load(); },
+      next: () => {
+        this.success.set(`Updated role for ${u.name} to ${role}`);
+        this.load();
+        setTimeout(() => this.success.set(''), 3000);
+      },
+      error: (err) => {
+        this.error.set(err.error?.message ?? 'Action failed');
+        this.load();
+      },
+    });
+  }
+
+  toggleStatus(u: AdminUser) {
+    const nextStatus: UserStatus = u.status === 'suspended' ? 'active' : 'suspended';
+    this.service.setStatus(u.id, nextStatus).subscribe({
+      next: () => {
+        this.success.set(`Account status for ${u.name} set to ${nextStatus}`);
+        this.load();
+        setTimeout(() => this.success.set(''), 3000);
+      },
+      error: (err) => this.error.set(err.error?.message ?? 'Status update failed'),
     });
   }
 
   remove(u: AdminUser) {
-    if (!confirm(`Delete ${u.name}? Their jobs and proposals will be deleted too.`)) return;
+    if (!confirm(`Delete ${u.name}? Their jobs and proposals will be permanently removed.`)) return;
     this.error.set('');
     this.service.deleteUser(u.id).subscribe({
-      next: () => this.load(),
+      next: () => {
+        this.success.set(`User ${u.name} removed successfully`);
+        this.load();
+        setTimeout(() => this.success.set(''), 3000);
+      },
       error: (err) => this.error.set(err.error?.message ?? 'Delete failed'),
     });
   }

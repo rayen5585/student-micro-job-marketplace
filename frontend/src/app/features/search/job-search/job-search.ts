@@ -131,9 +131,9 @@ import { CurrentUser } from '../../../core/current-user';
                   }
                 </span>
 
-                @if (currentUser.isFreelancer) {
+                @if (!currentUser.isClient && !currentUser.isOwner(j.postedBy)) {
                   <a class="btn-send-pitch" [routerLink]="['/proposals/new', j.id]">
-                    Send Proposal →
+                    ⚡ Send Proposal →
                   </a>
                 } @else if (currentUser.isOwner(j.postedBy)) {
                   <a class="btn-manage-link" [routerLink]="['/proposals/job', j.id]">

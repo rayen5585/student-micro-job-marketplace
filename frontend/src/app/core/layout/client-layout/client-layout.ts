@@ -1,13 +1,12 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
-import { UserSwitch } from '../../../shared/user-switch/user-switch';
 import { NotificationBell } from '../../notification-bell/notification-bell';
 import { AdminService } from '../../../features/admin/admin.service';
 import { CurrentUser } from '../../current-user';
 
 @Component({
   selector: 'app-client-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UserSwitch, NotificationBell],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBell],
   template: `
     <header class="navbar">
       <div class="nav-brand-wrap">
@@ -23,7 +22,6 @@ import { CurrentUser } from '../../current-user';
         <a routerLink="/search" routerLinkActive="active">🔍 Browse Gigs</a>
         <a routerLink="/jobs" routerLinkActive="active">💼 Jobs</a>
         <a routerLink="/proposals/mine" routerLinkActive="active">📬 My Proposals</a>
-        <a routerLink="/profile" routerLinkActive="active">👤 Profile</a>
         @if (isAdmin()) {
           <a routerLink="/admin/dashboard" routerLinkActive="active" class="admin-link">📊 Admin Dashboard</a>
         }
@@ -31,7 +29,18 @@ import { CurrentUser } from '../../current-user';
 
       <div class="nav-actions">
         <app-notification-bell />
-        <app-user-switch />
+
+        <!-- Profile Section replacing the role selector -->
+        <a routerLink="/profile" class="nav-profile-link" routerLinkActive="profile-active" title="My Freelance Profile">
+          <div class="profile-avatar">{{ userInitial() }}</div>
+          <div class="profile-meta">
+            <span class="profile-name">{{ userName() }}</span>
+            <span class="profile-badge" [class.admin]="currentUser.isAdmin" [class.client]="currentUser.isClient">
+              {{ roleLabel() }}
+            </span>
+          </div>
+        </a>
+
         <button type="button" class="btn-logout" (click)="logout()" title="Sign Out">
           🚪 Logout
         </button>
@@ -49,14 +58,14 @@ import { CurrentUser } from '../../current-user';
       justify-content: space-between;
       gap: 20px;
       padding: 14px 28px;
-      background: rgba(0, 0, 0, 0.88);
+      background: rgba(0, 0, 0, 0.92);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid #1e2433;
       position: sticky;
       top: 0;
       z-index: 100;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 4px 25px rgba(0, 0, 0, 0.7);
     }
 
     .nav-brand-wrap {
@@ -143,6 +152,67 @@ import { CurrentUser } from '../../current-user';
       gap: 14px;
     }
 
+    .nav-profile-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 12px 4px 4px;
+      background: #0d1017;
+      border: 1px solid #1e2433;
+      border-radius: 9999px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .nav-profile-link:hover, .nav-profile-link.profile-active {
+      border-color: #007BFF;
+      background: #111622;
+      box-shadow: 0 0 15px rgba(0, 123, 255, 0.25);
+    }
+
+    .profile-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #007BFF, #0056b3);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 0 10px rgba(0, 123, 255, 0.4);
+    }
+
+    .profile-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .profile-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f1f5f9;
+      max-width: 110px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: #007BFF;
+    }
+
+    .profile-badge.client {
+      color: #38bdf8;
+    }
+
+    .profile-badge.admin {
+      color: #FF073A;
+    }
+
     .btn-logout {
       background: rgba(255, 7, 58, 0.1);
       border: 1px solid rgba(255, 7, 58, 0.3);
@@ -186,17 +256,43 @@ export class ClientLayout implements OnInit {
   currentUser = inject(CurrentUser);
   isAdmin = signal(false);
 
+  userName = computed(() => {
+    if (typeof localStorage !== 'undefined') {
+      const name = localStorage.getItem('userName');
+      if (name) return name;
+      const email = localStorage.getItem('userEmail');
+      if (email) return email.split('@')[0];
+    }
+    return this.currentUser.user?.label.split(' ')[0] ?? 'Student';
+  });
+
+  userInitial = computed(() => {
+    const name = this.userName();
+    return name.charAt(0).toUpperCase();
+  });
+
+  roleLabel = computed(() => {
+    if (this.currentUser.isAdmin) return '🛡️ Admin';
+    if (this.currentUser.isClient) return '💼 Client';
+    return '⚡ Freelancer';
+  });
+
   ngOnInit() {
     if (typeof window === 'undefined') return;
     if (this.currentUser.isAdmin) {
       this.isAdmin.set(true);
+      return;
     }
     this.admin.me().subscribe({
-      next: () => this.isAdmin.set(true),
-      error: () => {
-        if (!this.currentUser.isAdmin) {
+      next: (u) => {
+        if (u.role === 'admin' || u.email === 'rayenkh683@gmail.com') {
+          this.isAdmin.set(true);
+        } else {
           this.isAdmin.set(false);
         }
+      },
+      error: () => {
+        this.isAdmin.set(false);
       },
     });
   }
@@ -206,6 +302,9 @@ export class ClientLayout implements OnInit {
       localStorage.removeItem('token');
       localStorage.removeItem('studentId');
       localStorage.removeItem('userId');
+      localStorage.removeItem('userEmail');
+      localStorage.removeItem('userName');
+      localStorage.removeItem('userRole');
     }
     this.router.navigate(['/sign-in']);
   }

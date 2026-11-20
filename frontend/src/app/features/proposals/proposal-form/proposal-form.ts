@@ -10,8 +10,8 @@ import { CurrentUser } from '../../../core/current-user';
   template: `
     <div class="form-card">
       <div class="form-header">
-        <span class="header-badge">FREELANCER BID</span>
-        <h2>Submit Your Pitch for Job #{{ jobId }}</h2>
+        <span class="header-badge">FREELANCER PROPOSAL</span>
+        <h2>Submit Your Proposal for Job #{{ jobId }}</h2>
         <p class="header-sub">Explain why you are the best student for this task, set your price, and estimate turnaround time.</p>
       </div>
 
@@ -51,12 +51,12 @@ import { CurrentUser } from '../../../core/current-user';
           <div class="alert-error">{{ error() }}</div>
         }
         @if (success()) {
-          <div class="alert-success">✓ Pitch submitted! Redirecting to your proposals...</div>
+          <div class="alert-success">✓ Proposal submitted! Redirecting to your proposals...</div>
         }
 
         <div class="form-actions">
           <button type="submit" class="btn-submit" [disabled]="form.invalid || loading() || currentUser.isClient">
-            {{ loading() ? 'Sending Pitch...' : (currentUser.isClient ? 'Clients Cannot Bid' : '🚀 Submit Pitch') }}
+            {{ loading() ? 'Submitting Proposal...' : (currentUser.isClient ? 'Clients Cannot Bid' : '🚀 Submit Proposal') }}
           </button>
           <button type="button" class="btn-cancel" (click)="cancel()">Cancel</button>
         </div>

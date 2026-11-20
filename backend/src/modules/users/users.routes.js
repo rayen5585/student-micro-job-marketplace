@@ -1,144 +1,188 @@
 const express = require('express');
 const router = express.Router();
-const Student = require('../../models/Student');   // modèle Sequelize : remplace db.query() et le SQL écrit à la main
-const crypto = require('crypto');                  // outil intégré à Node pour hacher les mots de passe
-const jwt = require('jsonwebtoken');               // outil pour créer et vérifier les jetons JWT
-const verifyToken = require('../../middleware/verifyToken'); // middleware qui vérifie le jeton JWT
-const { JWT_SECRET } = require('../../config/jwt');          // clé secrète qui signe les jetons
+const User = require('./user.model');
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
+const verifyToken = require('../../middleware/verifyToken');
+const { JWT_SECRET } = require('../../config/jwt');
 
-// Crée un jeton JWT pour un étudiant : le "payload" contient son id et son email (JAMAIS le mot de passe)
-function createToken(student) {
-  return jwt.sign({ id: student.id, email: student.email }, JWT_SECRET, { expiresIn: '1h' }); // expire après 1 heure
+// Create JWT token for a user
+function createToken(user) {
+  return jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '1h' });
 }
 
-// Transforme un mot de passe en "sel:hash" (on ne stocke JAMAIS le mot de passe en clair)
+// Scrypt password hashing
 function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');            // texte aléatoire unique
+  const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
   return `${salt}:${hash}`;
 }
 
-// Vérifie un mot de passe saisi contre le "sel:hash" stocké
+// Verify password
 function checkPassword(password, stored) {
+  if (!stored || !stored.includes(':')) return false;
   const [salt, hash] = stored.split(':');
   const test = crypto.scryptSync(password, salt, 64);
   return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), test);
 }
 
-// Transforme un étudiant Sequelize en objet attendu par le frontend (sans le mot de passe)
-function format(student) {
+// Format user object for client
+function format(user) {
+  const isRayenAdmin = user.email === 'rayenkh683@gmail.com';
   return {
-    id: student.id,
-    name: student.name,
-    email: student.email,
-    skills: student.skills,
-    portfolio: student.portfolio,
-    role: student.role,
-    createdAt: student.createdAt
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    skills: user.skills || [],
+    portfolio: user.portfolio || '',
+    role: isRayenAdmin ? 'admin' : (user.role || 'freelancer'),
+    status: user.status || 'active',
+    createdAt: user.createdAt
   };
 }
 
-// GET - Récupère tous les étudiants          (SQL avant : SELECT * FROM students)
-router.get('/students', verifyToken, async (req, res) => {
-  const students = await Student.findAll();
-  res.json(students.map(format));
-});
-
-// GET - Récupère un étudiant par ID           (SQL avant : SELECT * FROM students WHERE id = ?)
-router.get('/students/:id', verifyToken, async (req, res) => {
-  const student = await Student.findByPk(req.params.id);
-  if (!student) {
-    return res.status(404).json({ error: 'Étudiant non trouvé' });
+// GET /students and /users - List all users
+const listUsersHandler = async (req, res) => {
+  try {
+    const users = await User.findAll({ order: [['id', 'ASC']] });
+    res.json(users.map(format));
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch users' });
   }
-  res.json(format(student));
-});
+};
+router.get('/students', verifyToken, listUsersHandler);
+router.get('/users', verifyToken, listUsersHandler);
 
-// POST - Crée un nouvel étudiant              (SQL avant : INSERT INTO students ...)
-router.post('/students', async (req, res) => {
+// GET /students/:id and /users/:id - Get by ID
+const getUserHandler = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    res.json(format(user));
+  } catch (err) {
+    res.status(500).json({ error: 'Error fetching user' });
+  }
+};
+router.get('/students/:id', verifyToken, getUserHandler);
+router.get('/users/:id', verifyToken, getUserHandler);
+
+// POST /students and /users - Register user
+const createUserHandler = async (req, res) => {
   const { name, email, skills, portfolio, password, role } = req.body;
 
   if (!name || !email) {
-    return res.status(400).json({ error: 'Name et Email sont requis' });
+    return res.status(400).json({ error: 'Name and Email are required' });
   }
 
   try {
-    const student = await Student.create({
+    const effectiveRole = email === 'rayenkh683@gmail.com' ? 'admin' : (role && ['client', 'freelancer', 'admin'].includes(role) ? role : 'freelancer');
+    const user = await User.create({
       name,
       email,
       password: password ? hashPassword(password) : null,
       skills: skills || [],
       portfolio: portfolio || '',
-      role: role && ['client', 'freelancer'].includes(role) ? role : (role || null)
+      role: effectiveRole,
+      status: 'active'
     });
-    res.status(201).json(format(student));
+    res.status(201).json(format(user));
   } catch (e) {
-    if (e.name === 'SequelizeUniqueConstraintError') {   // email déjà dans la table
-      return res.status(409).json({ error: 'Email déjà utilisé' });
+    if (e.name === 'SequelizeUniqueConstraintError') {
+      return res.status(409).json({ error: 'Email already registered' });
     }
-    throw e;
+    res.status(500).json({ error: e.message || 'Registration failed' });
   }
-});
+};
+router.post('/students', createUserHandler);
+router.post('/users', createUserHandler);
 
-// PUT - Modifie un étudiant (on garde l'ancienne valeur si le champ n'est pas envoyé)   (SQL avant : UPDATE ...)
-router.put('/students/:id', verifyToken, async (req, res) => {
-  const student = await Student.findByPk(req.params.id);
-  if (!student) {
-    return res.status(404).json({ error: 'Étudiant non trouvé' });
+// PUT /students/:id and /users/:id - Update user
+const updateUserHandler = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    if (req.body.role !== undefined && !['client', 'freelancer', 'admin'].includes(req.body.role)) {
+      return res.status(400).json({ error: 'Invalid role' });
+    }
+
+    const effectiveRole = user.email === 'rayenkh683@gmail.com' ? 'admin' : (req.body.role ?? user.role);
+
+    await user.update({
+      name: req.body.name ?? user.name,
+      email: req.body.email ?? user.email,
+      skills: req.body.skills ?? user.skills,
+      portfolio: req.body.portfolio ?? user.portfolio,
+      role: effectiveRole,
+      status: req.body.status ?? user.status
+    });
+
+    res.json(format(user));
+  } catch (err) {
+    res.status(500).json({ error: 'Update failed' });
   }
+};
+router.put('/students/:id', verifyToken, updateUserHandler);
+router.put('/users/:id', verifyToken, updateUserHandler);
 
-  // Le rôle doit être 'client' ou 'freelancer' (si le frontend en envoie un)
-  if (req.body.role !== undefined && !['client', 'freelancer'].includes(req.body.role)) {
-    return res.status(400).json({ error: 'Rôle invalide' });
+// DELETE /students/:id and /users/:id
+const deleteUserHandler = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.params.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    const data = format(user);
+    await user.destroy();
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Delete failed' });
   }
+};
+router.delete('/students/:id', verifyToken, deleteUserHandler);
+router.delete('/users/:id', verifyToken, deleteUserHandler);
 
-  await student.update({
-    name: req.body.name ?? student.name,
-    email: req.body.email ?? student.email,
-    skills: req.body.skills ?? student.skills,
-    portfolio: req.body.portfolio ?? student.portfolio,
-    role: req.body.role ?? student.role
-  });
-  res.json(format(student));
-});
-
-// DELETE - Supprime un étudiant               (SQL avant : DELETE FROM students WHERE id = ?)
-router.delete('/students/:id', verifyToken, async (req, res) => {
-  const student = await Student.findByPk(req.params.id);
-  if (!student) {
-    return res.status(404).json({ error: 'Étudiant non trouvé' });
-  }
-  const data = format(student);   // on garde une copie avant de supprimer
-  await student.destroy();
-  res.json(data);
-});
-
-// POST - Connexion avec email + mot de passe
+// POST /auth/login - Email + Password Login
 router.post('/auth/login', async (req, res) => {
   const { email, password } = req.body;
-  const student = await Student.findOne({ where: { email } });
-
-  // Même message si l'email n'existe pas ou si le mot de passe est faux (ou compte Google sans mot de passe)
-  if (!student || !student.password || !checkPassword(password || '', student.password)) {
-    return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+  try {
+    const user = await User.findOne({ where: { email } });
+    if (!user || !user.password || !checkPassword(password || '', user.password)) {
+      return res.status(401).json({ error: 'Incorrect email or password' });
+    }
+    res.json({ ...format(user), token: createToken(user) });
+  } catch (err) {
+    res.status(500).json({ error: 'Login service unavailable' });
   }
-  res.json({ ...format(student), token: createToken(student) }); // l'étudiant + son jeton JWT
 });
 
-// POST - Connexion / inscription avec Google
+// POST /auth/google - Google OAuth
 router.post('/auth/google', async (req, res) => {
-  // 1. On demande à Google qui est cet utilisateur, grâce au token reçu
-  const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-    headers: { Authorization: `Bearer ${req.body.accessToken}` }
-  });
-  if (!r.ok) return res.status(401).json({ error: 'Token Google invalide' });
-  const g = await r.json();                        // g.email, g.name
+  try {
+    const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${req.body.accessToken}` }
+    });
+    if (!r.ok) return res.status(401).json({ error: 'Invalid Google token' });
+    const g = await r.json();
 
-  // 2. Si l'email n'existe pas encore, on crée l'étudiant (findOrCreate = chercher, sinon créer)
-  const [student] = await Student.findOrCreate({
-    where: { email: g.email },
-    defaults: { name: g.name, skills: [], portfolio: '' }
-  });
-  res.json({ ...format(student), token: createToken(student) }); // 3. L'étudiant + son jeton JWT
+    const [user] = await User.findOrCreate({
+      where: { email: g.email },
+      defaults: {
+        name: g.name,
+        skills: [],
+        portfolio: '',
+        role: g.email === 'rayenkh683@gmail.com' ? 'admin' : 'freelancer',
+        status: 'active'
+      }
+    });
+    res.json({ ...format(user), token: createToken(user) });
+  } catch (err) {
+    res.status(500).json({ error: 'Google login failed' });
+  }
 });
 
 module.exports = router;

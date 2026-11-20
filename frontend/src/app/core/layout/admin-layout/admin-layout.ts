@@ -1,11 +1,10 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
-import { UserSwitch } from '../../../shared/user-switch/user-switch';
 import { AdminService } from '../../../features/admin/admin.service';
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UserSwitch],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
     <div class="shell">
       <aside class="sidebar">
@@ -19,15 +18,15 @@ import { AdminService } from '../../../features/admin/admin.service';
 
         <span class="section">CONTROL PANEL</span>
         <nav>
-          <a routerLink="/admin/dashboard" routerLinkActive="active">📊 Overview</a>
-          <a routerLink="/admin/users" routerLinkActive="active">👥 Users</a>
-          <a routerLink="/admin/jobs" routerLinkActive="active">💼 Jobs</a>
-          <a routerLink="/admin/proposals" routerLinkActive="active">📬 Proposals</a>
+          <a routerLink="/admin/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">📊 Dashboard & Analytics</a>
+          <a routerLink="/admin/users" routerLinkActive="active">👥 Users Management</a>
+          <a routerLink="/admin/jobs" routerLinkActive="active">💼 Jobs Management</a>
+          <a routerLink="/admin/proposals" routerLinkActive="active">📬 Proposals Management</a>
         </nav>
 
         <div class="clock">
           <b>{{ time() }}</b>
-          <small>System Time</small>
+          <small>System Clock (UTC+1)</small>
         </div>
 
         <a routerLink="/client" class="exit">⎋ Back to Marketplace</a>
@@ -37,11 +36,16 @@ import { AdminService } from '../../../features/admin/admin.service';
         <header class="topbar">
           <div class="hello">
             <h1>Hi, {{ name() }}! Welcome back.</h1>
-            <small>Platform monitoring, user permissions, and content moderation.</small>
+            <small>Platform monitoring, user permissions, escrow protection, and content moderation.</small>
           </div>
 
-          <app-user-switch />
-          <span class="avatar">{{ initial() }}</span>
+          <div class="admin-profile-pill">
+            <span class="avatar">{{ initial() }}</span>
+            <div class="pill-meta">
+              <strong class="pill-name">{{ name() }}</strong>
+              <span class="pill-badge">🛡️ Super Admin</span>
+            </div>
+          </div>
         </header>
 
         <section class="content">
@@ -128,9 +132,39 @@ import { AdminService } from '../../../features/admin/admin.service';
     .hello { flex: 1; min-width: 220px; }
     .hello h1 { margin: 0 0 4px; font-size: 20px; }
     .hello small { color: var(--muted); }
+
+    .admin-profile-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #0d1017;
+      border: 1px solid #1e2433;
+      padding: 6px 14px 6px 6px;
+      border-radius: 9999px;
+    }
+
+    .pill-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .pill-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .pill-badge {
+      font-size: 10px;
+      font-weight: 800;
+      color: #FF073A;
+      letter-spacing: 0.04em;
+    }
+
     .avatar {
-      width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
-      background: #007BFF; font-weight: 800; color: #fff;
+      width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+      background: linear-gradient(135deg, #007BFF, #0056b3); font-weight: 800; color: #fff;
       box-shadow: 0 0 15px rgba(0, 123, 255, 0.4);
     }
     .content { min-width: 0; }
@@ -139,14 +173,24 @@ import { AdminService } from '../../../features/admin/admin.service';
 export class AdminLayout implements OnInit, OnDestroy {
   private admin = inject(AdminService);
 
-  name = signal('Admin');
+  name = signal('Rayen Admin');
   initial = computed(() => this.name().charAt(0).toUpperCase());
   time = signal(this.now());
   private timer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
     if (typeof window === 'undefined') return;
-    this.admin.me().subscribe({ next: (u) => this.name.set(u.name) });
+    const storedName = localStorage.getItem('userName');
+    if (storedName) {
+      this.name.set(storedName);
+    }
+    this.admin.me().subscribe({
+      next: (u) => {
+        if (u && u.name) {
+          this.name.set(u.name);
+        }
+      },
+    });
     this.timer = setInterval(() => this.time.set(this.now()), 1000);
   }
 

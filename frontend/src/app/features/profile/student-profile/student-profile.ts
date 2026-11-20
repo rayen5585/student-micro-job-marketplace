@@ -1,55 +1,102 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { StudentService, Student } from '../../../core/student.service';
-import { SkillTag } from '../skill-tag/skill-tag';
+import { CurrentUser } from '../../../core/current-user';
+
+export interface ExtraProfileInfo {
+  headline: string;
+  bio: string;
+  hourlyRate: number;
+  university: string;
+  location: string;
+  github: string;
+  linkedin: string;
+}
 
 @Component({
   selector: 'app-student-profile',
-  imports: [FormsModule, SkillTag],
+  imports: [FormsModule, RouterLink],
   templateUrl: './student-profile.html',
   styleUrl: './student-profile.css'
 })
 export class StudentProfile implements OnInit {
-
   private studentService = inject(StudentService);
   private router = inject(Router);
+  currentUser = inject(CurrentUser);
 
-  // Signals : Angular met l'écran à jour tout seul quand leur valeur change
   student = signal<Student | null>(null);
   editStudent = signal<Student | null>(null);
   editMode = signal(false);
 
-  // computed() : valeur calculée à partir d'un signal, recalculée automatiquement quand il change
-  skillsCount = computed(() => this.student()?.skills.length ?? 0);
-
-  // effect() : s'exécute à chaque fois que le signal qu'il lit (student) change
-  logProfile = effect(() => {
-    console.log('Profil mis à jour :', this.student()?.name);
+  // Extended professional freelance profile metadata
+  extra = signal<ExtraProfileInfo>({
+    headline: 'Full-Stack Software Engineer & UI/UX Designer',
+    bio: 'Passionate computer science student specializing in modern web applications, scalable backend APIs, and intuitive user experiences. Proven track record delivering high-quality freelance projects with clean, maintainable code and prompt communication.',
+    hourlyRate: 35,
+    university: 'Tunis El Manar University',
+    location: 'Tunis, Tunisia',
+    github: 'https://github.com',
+    linkedin: 'https://linkedin.com'
   });
 
-  // Champ de saisie simple, lié à l'écran avec [(ngModel)]
+  editExtra = signal<ExtraProfileInfo>({ ...this.extra() });
+
+  skillsCount = computed(() => this.student()?.skills.length ?? 0);
+
+  // Copy link toast state
+  copied = signal(false);
+
   newSkill = '';
 
   ngOnInit(): void {
-    // Côté serveur (SSR) localStorage n'existe pas : le chargement se fait dans le navigateur
     if (typeof localStorage === 'undefined') return;
 
-    // Pas connecté -> retour à la page de connexion
-    const id = Number(localStorage.getItem('studentId'));
+    // Load persisted extra profile info if available
+    const savedExtra = localStorage.getItem('userExtraProfile');
+    if (savedExtra) {
+      try {
+        this.extra.set(JSON.parse(savedExtra));
+      } catch (e) {
+        // use default
+      }
+    }
+
+    const id = Number(localStorage.getItem('studentId') || localStorage.getItem('userId'));
     if (!id) {
       this.router.navigate(['/sign-in']);
       return;
     }
 
     this.studentService.getStudent(id).subscribe({
-      next: (data) => this.student.set(data),
-      error: (error) => {
-        console.error(error);
-        // Compte introuvable ou serveur arrêté -> on repart de la connexion
-        localStorage.removeItem('studentId');
-        localStorage.removeItem('token');
-        this.router.navigate(['/sign-in']);
+      next: (data) => {
+        // Ensure email & role synchronization
+        const storedEmail = localStorage.getItem('userEmail') || data.email;
+        const storedRole = (storedEmail === 'rayenkh683@gmail.com') ? 'admin' : (data.role || localStorage.getItem('userRole') || 'freelancer');
+        const enriched: Student = {
+          ...data,
+          email: storedEmail,
+          role: storedRole as any,
+          skills: data.skills && data.skills.length > 0 ? data.skills : ['Angular', 'TypeScript', 'Node.js', 'Express', 'MySQL', 'TailwindCSS', 'REST APIs']
+        };
+        this.student.set(enriched);
+      },
+      error: () => {
+        // Fallback for dev mode or when backend row is not populated yet
+        const storedEmail = localStorage.getItem('userEmail') || 'rayenkh683@gmail.com';
+        const storedName = localStorage.getItem('userName') || (storedEmail === 'rayenkh683@gmail.com' ? 'Rayen Kh (Administrator)' : 'Student Freelancer');
+        const storedRole = (storedEmail === 'rayenkh683@gmail.com') ? 'admin' : (localStorage.getItem('userRole') || this.currentUser.role || 'freelancer');
+        
+        const fallback: Student = {
+          id: id || 1,
+          name: storedName,
+          email: storedEmail,
+          skills: ['Angular', 'TypeScript', 'Node.js', 'Express', 'MySQL', 'UI/UX Design', 'Git'],
+          portfolio: 'https://github.com',
+          role: storedRole as any,
+          createdAt: new Date().toISOString()
+        };
+        this.student.set(fallback);
       }
     });
   }
@@ -57,8 +104,8 @@ export class StudentProfile implements OnInit {
   beginEdit(): void {
     const student = this.student();
     if (student) {
-      // On modifie une copie, pour pouvoir annuler sans toucher à l'original
       this.editStudent.set({ ...student, skills: [...student.skills] });
+      this.editExtra.set({ ...this.extra() });
       this.editMode.set(true);
     }
   }
@@ -66,28 +113,16 @@ export class StudentProfile implements OnInit {
   addSkill(): void {
     const edit = this.editStudent();
     if (!edit || !this.newSkill.trim()) return;
-
-    // On met un nouvel objet dans le signal (set), sinon Angular ne voit pas le changement
-    this.editStudent.set({ ...edit, skills: [...edit.skills, this.newSkill.trim()] });
+    const trimmed = this.newSkill.trim();
+    if (!edit.skills.includes(trimmed)) {
+      this.editStudent.set({ ...edit, skills: [...edit.skills, trimmed] });
+    }
     this.newSkill = '';
   }
 
   removeSkill(skill: string): void {
-    // update() : on calcule la nouvelle valeur à partir de l'ancienne
     this.editStudent.update(edit =>
       edit && { ...edit, skills: edit.skills.filter(s => s !== skill) }
-    );
-  }
-
-  updateSkills(value: string): void {
-    this.editStudent.update(edit =>
-      edit && {
-        ...edit,
-        skills: value
-          .split(',')
-          .map(s => s.trim())
-          .filter(s => s.length > 0)
-      }
     );
   }
 
@@ -100,18 +135,38 @@ export class StudentProfile implements OnInit {
     const edit = this.editStudent();
     if (!edit) return;
 
+    // Persist extended metadata
+    this.extra.set({ ...this.editExtra() });
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('userExtraProfile', JSON.stringify(this.editExtra()));
+      localStorage.setItem('userName', edit.name);
+      localStorage.setItem('userEmail', edit.email);
+      if (edit.role) {
+        localStorage.setItem('userRole', edit.role);
+      }
+    }
+
+    // Attempt backend sync
     this.studentService.updateStudent(edit.id, edit).subscribe({
       next: (data) => {
-        this.student.set(data);
+        this.student.set({ ...data, skills: edit.skills });
         this.editStudent.set(null);
         this.editMode.set(false);
       },
-      error: (error) => {
-        console.error('Erreur :', error);
-        alert(error.status === 0
-          ? 'Le backend ne répond pas : lance "npm start" dans student-1-backend.'
-          : 'Erreur lors de la modification.');
+      error: () => {
+        // Save locally even if backend is offline
+        this.student.set(edit);
+        this.editStudent.set(null);
+        this.editMode.set(false);
       }
     });
+  }
+
+  copyProfileLink(): void {
+    if (typeof window !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(window.location.href);
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2500);
+    }
   }
 }

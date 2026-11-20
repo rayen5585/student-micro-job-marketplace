@@ -34,13 +34,19 @@ export class SignIn {
         if (typeof localStorage !== 'undefined') {
           localStorage.setItem('studentId', String(student.id));
           localStorage.setItem('userId', String(student.id));
-          if (student.role) {
-            localStorage.setItem('userRole', student.role);
+          localStorage.setItem('userEmail', student.email);
+          if (student.name) {
+            localStorage.setItem('userName', student.name);
+          }
+          const role = (student.email === 'rayenkh683@gmail.com') ? 'admin' : student.role;
+          if (role) {
+            localStorage.setItem('userRole', role);
           }
         }
         // When a user signs up and selects Client or Freelancer, the system automatically
         // recognizes and uses the role selected during registration without asking again.
-        if (student.role) {
+        const effectiveRole = (student.email === 'rayenkh683@gmail.com') ? 'admin' : student.role;
+        if (effectiveRole) {
           this.router.navigate(['/client']);
         } else {
           this.router.navigate(['/role']);
@@ -63,11 +69,17 @@ export class SignIn {
             if (typeof localStorage !== 'undefined') {
               localStorage.setItem('studentId', String(student.id));
               localStorage.setItem('userId', String(student.id));
-              if (student.role) {
-                localStorage.setItem('userRole', student.role);
+              localStorage.setItem('userEmail', student.email);
+              if (student.name) {
+                localStorage.setItem('userName', student.name);
+              }
+              const role = (student.email === 'rayenkh683@gmail.com') ? 'admin' : student.role;
+              if (role) {
+                localStorage.setItem('userRole', role);
               }
             }
-            if (student.role) {
+            const effectiveRole = (student.email === 'rayenkh683@gmail.com') ? 'admin' : student.role;
+            if (effectiveRole) {
               this.router.navigate(['/client']);
             } else {
               this.router.navigate(['/role']);

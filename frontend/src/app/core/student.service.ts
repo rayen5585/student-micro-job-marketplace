@@ -9,7 +9,7 @@ export interface Student {
   skills: string[];
   portfolio: string;
   createdAt: string;
-  role?: 'client' | 'freelancer' | null; // choisi sur la page /role
+  role?: 'client' | 'freelancer' | 'admin' | null; // client, freelancer ou admin
   token?: string; // jeton JWT, renvoyé seulement à la connexion
   password?: string; // envoyé seulement à l'inscription, jamais renvoyé par le backend
 }
