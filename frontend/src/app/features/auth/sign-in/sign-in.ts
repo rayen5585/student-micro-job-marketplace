@@ -1,9 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { StudentService } from '../../../core/student.service';
-
-declare const google: any; // "google" vient du script chargé dans index.html
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { StudentService } from '../../../core/services/student.service';
 
 @Component({
   selector: 'app-sign-in',
@@ -11,17 +9,27 @@ declare const google: any; // "google" vient du script chargé dans index.html
   templateUrl: './sign-in.html',
   styleUrl: './sign-in.css'
 })
-export class SignIn {
+export class SignIn implements OnInit {
   private fb = inject(FormBuilder);
   private studentService = inject(StudentService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+
   message = signal('');
-  showPassword = signal(false); // true = mot de passe visible
+  showPassword = signal(false);
+  googleLoading = signal(false);
 
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required]
   });
+
+  ngOnInit(): void {
+    const googleError = this.route.snapshot.queryParamMap.get('google_error');
+    if (googleError) {
+      this.message.set(`Google Sign-In error: ${googleError}`);
+    }
+  }
 
   submit(): void {
     if (this.form.invalid) {
@@ -29,32 +37,59 @@ export class SignIn {
       return;
     }
     const { email, password } = this.form.getRawValue();
+    this.message.set('');
     this.studentService.login(email, password).subscribe({
       next: (student) => {
-        localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
-        this.router.navigate(['/role']);                    // on affiche les deux zones (choix du rôle)
+        this.persistUser(student);
+        this.navigateAfterLogin(student);
       },
-      error: (e) => this.message.set(
-        e.status === 401 ? 'Email ou mot de passe incorrect.' : 'Erreur : le serveur ou MySQL (XAMPP) ne répond pas.'
-      )
+      error: (e) => {
+        if (e.status === 401) {
+          this.message.set('Email ou mot de passe incorrect.');
+        } else if (e.status === 403) {
+          this.message.set(e.error?.error || 'Veuillez vérifier votre adresse email avant de vous connecter.');
+        } else {
+          this.message.set('Erreur : le serveur ou MySQL (XAMPP) ne répond pas.');
+        }
+      }
     });
   }
 
-  // Connexion / inscription avec Google
+  // Connexion / inscription avec Google Auth Platform (Real OAuth 2.0)
   googleLogin(): void {
-    const client = google.accounts.oauth2.initTokenClient({
-      client_id: 'TON_CLIENT_ID.apps.googleusercontent.com', // à remplacer par ton Client ID
-      scope: 'email profile',                                 // on demande email + nom
-      callback: (res: any) => {                               // exécuté après le choix du compte
-        this.studentService.googleLogin(res.access_token).subscribe({
-          next: (student) => {
-            localStorage.setItem('studentId', String(student.id)); // on retient qui est connecté
-            this.router.navigate(['/role']);
-          },
-          error: () => this.message.set('Erreur Google : vérifie que le backend et MySQL (XAMPP) sont lancés.')
-        });
+    this.message.set('');
+    this.launchGoogleOAuth();
+  }
+
+  launchGoogleOAuth(): void {
+    this.googleLoading.set(true);
+    if (typeof window !== 'undefined') {
+      window.location.href = 'http://localhost:3000/auth/google?source=sign-in';
+    }
+  }
+
+  private persistUser(student: any): void {
+    if (typeof localStorage !== 'undefined') {
+      if (student.token) {
+        localStorage.setItem('token', student.token);
       }
-    });
-    client.requestAccessToken(); // ouvre la fenêtre Google
+      localStorage.setItem('studentId', String(student.id));
+      localStorage.setItem('userId', String(student.id));
+      localStorage.setItem('userEmail', student.email);
+      if (student.name) {
+        localStorage.setItem('userName', student.name);
+      }
+      const role = (student.email === 'rayenkh683@gmail.com') ? 'admin' : (student.role || 'freelancer');
+      localStorage.setItem('userRole', role);
+    }
+  }
+
+  private navigateAfterLogin(student: any): void {
+    const effectiveRole = (student.email === 'rayenkh683@gmail.com') ? 'admin' : (student.role || 'freelancer');
+    if (effectiveRole === 'admin') {
+      this.router.navigate(['/admin/dashboard']);
+    } else {
+      this.router.navigate(['/client']);
+    }
   }
 }

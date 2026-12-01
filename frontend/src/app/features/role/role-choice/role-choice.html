@@ -1,28 +1,64 @@
 <div class="role-page">
-  <h1>Que veux-tu faire ?</h1>
-  <p class="subtitle">Choisis ton rôle pour continuer.</p>
+  <div class="role-container">
 
-  @if (message()) {
-    <p class="error">{{ message() }}</p>
-  }
+    <div class="role-header">
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <span>Account Setup</span>
+      </div>
+      <h1>Choose Your Role</h1>
+      <p class="subtitle">How would you like to use the Student Micro-Job Marketplace today? You can always switch or collaborate across both roles.</p>
+    </div>
 
-  <div class="role-zones">
-    <button
-      type="button"
-      class="role-zone client"
-      [disabled]="saving()"
-      (click)="choose('client')">
-      <h2>Je suis Client</h2>
-      <p>Je publie de petits jobs et je choisis un étudiant freelancer pour les réaliser.</p>
-    </button>
+    @if (message()) {
+      <div class="error-banner">{{ message() }}</div>
+    }
 
-    <button
-      type="button"
-      class="role-zone freelancer"
-      [disabled]="saving()"
-      (click)="choose('freelancer')">
-      <h2>Je suis Freelancer</h2>
-      <p>Je propose mes compétences et je réponds aux jobs publiés par les clients.</p>
-    </button>
+    <div class="role-zones">
+      <!-- Client Option -->
+      <div
+        class="role-card client-card"
+        [class.loading]="saving()"
+        (click)="choose('client')">
+        <div class="card-glow"></div>
+        <div class="role-icon-wrap blue">
+          <span class="role-icon">💼</span>
+        </div>
+        <div class="role-tag blue-tag">HIRING TALENT</div>
+        <h2>I am a Client</h2>
+        <p>I want to publish student gigs, receive competitive pitches, and hire university peers to get work done.</p>
+        <ul class="role-perks">
+          <li>✓ Fast & easy job posting</li>
+          <li>✓ Compare student bids by price and delivery time</li>
+          <li>✓ Rate & review freelancers upon completion</li>
+        </ul>
+        <button type="button" class="btn-role blue-btn" [disabled]="saving()">
+          Continue as Client →
+        </button>
+      </div>
+
+      <!-- Freelancer Option -->
+      <div
+        class="role-card freelancer-card"
+        [class.loading]="saving()"
+        (click)="choose('freelancer')">
+        <div class="card-glow neon"></div>
+        <div class="role-icon-wrap neon">
+          <span class="role-icon">⚡</span>
+        </div>
+        <div class="role-tag neon-tag">EARN & DELIVER</div>
+        <h2>I am a Freelancer</h2>
+        <p>I want to showcase my skills, bid on active gigs from fellow students, and earn income on my own schedule.</p>
+        <ul class="role-perks">
+          <li>✓ Discover paid student micro-jobs</li>
+          <li>✓ Send custom pitches with pricing & delivery days</li>
+          <li>✓ Build a verified portfolio & campus reputation</li>
+        </ul>
+        <button type="button" class="btn-role neon-btn" [disabled]="saving()">
+          Continue as Freelancer →
+        </button>
+      </div>
+    </div>
+
   </div>
 </div>

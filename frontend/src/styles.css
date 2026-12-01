@@ -1,0 +1,646 @@
+/* ==========================================================================
+   STUDENT MICRO-JOB MARKETPLACE - DESIGN SYSTEM
+   Palette:
+     - NOIR PROFOND:    #000000
+     - BLEU ÉLECTRIQUE: #007BFF
+     - ROUGE NÉON:      #FF073A
+   ========================================================================== */
+
+:root {
+  /* Core brand colors */
+  --noir-profond: #000000;
+  --noir-surface: #07090e;
+  --noir-card: #0f121a;
+  --noir-card-hover: #161a25;
+  --noir-elevated: #1b202e;
+
+  --bleu-electrique: #007BFF;
+  --bleu-hover: #0062cc;
+  --bleu-glow: rgba(0, 123, 255, 0.4);
+  --bleu-subtle: rgba(0, 123, 255, 0.12);
+  --bleu-border: rgba(0, 123, 255, 0.3);
+
+  --rouge-neon: #FF073A;
+  --rouge-hover: #e00030;
+  --rouge-glow: rgba(255, 7, 58, 0.4);
+  --rouge-subtle: rgba(255, 7, 58, 0.12);
+  --rouge-border: rgba(255, 7, 58, 0.35);
+
+  /* Semantic aliases */
+  --primary: var(--bleu-electrique);
+  --primary-dark: var(--bleu-hover);
+  --accent: var(--rouge-neon);
+  --accent-dark: var(--rouge-hover);
+
+  --bg: var(--noir-profond);
+  --card: var(--noir-card);
+  --card-hover: var(--noir-card-hover);
+  --border: #1e2433;
+  --border-light: #2c344a;
+
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
+  --shadow-blue-glow: 0 0 25px rgba(0, 123, 255, 0.35);
+  --shadow-neon-glow: 0 0 25px rgba(255, 7, 58, 0.35);
+}
+
+/* Base reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-color: var(--noir-profond);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+/* Background ambient mesh */
+body {
+  background-image:
+    radial-gradient(ellipse 60% 40% at 50% -10%, rgba(0, 123, 255, 0.18), transparent 70%),
+    radial-gradient(circle 35% at 90% 90%, rgba(255, 7, 58, 0.08), transparent 60%),
+    linear-gradient(180deg, var(--noir-profond) 0%, #05070c 100%);
+  background-attachment: fixed;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  color: #ffffff;
+  margin-top: 0;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--bleu-electrique);
+  text-decoration: none;
+  transition: color 0.15s ease, text-shadow 0.15s ease;
+}
+
+a:hover {
+  color: #389bff;
+  text-decoration: none;
+  text-shadow: 0 0 12px var(--bleu-glow);
+}
+
+p {
+  color: var(--text-muted);
+}
+
+/* Layout container */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+/* ==========================================================================
+   BUTTONS DESIGN SYSTEM - PREMIUM SAAS HIERARCHY & MICRO-INTERACTIONS
+   ========================================================================== */
+
+button, .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid rgba(110, 185, 255, 0.4);
+  cursor: pointer;
+  text-decoration: none;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              background 0.2s ease,
+              border-color 0.2s ease,
+              color 0.2s ease;
+  background: linear-gradient(180deg, #2b95ff 0%, #007BFF 55%, #005ecb 100%);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6),
+              0 4px 16px rgba(0, 123, 255, 0.36),
+              inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Subtle diagonal sheen sweep on solid buttons */
+button::after, .btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+  transform: skewX(-22deg);
+  transition: left 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+button:hover:not(:disabled)::after, .btn:hover:not(:disabled)::after {
+  left: 165%;
+}
+
+button:hover:not(:disabled), .btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #42a3ff 0%, #0d82ff 55%, #0066d6 100%);
+  border-color: rgba(145, 205, 255, 0.6);
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6),
+              0 8px 26px rgba(0, 123, 255, 0.55),
+              0 0 18px rgba(0, 123, 255, 0.35),
+              inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+button:active:not(:disabled), .btn:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.975);
+  box-shadow: 0 1px 4px rgba(0, 123, 255, 0.35), inset 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+button:focus-visible, .btn:focus-visible, a:focus-visible {
+  outline: 2px solid rgba(56, 155, 255, 0.85);
+  outline-offset: 2px;
+}
+
+button:disabled, .btn:disabled, .btn.disabled {
+  opacity: 0.45;
+  filter: saturate(0.35);
+  cursor: not-allowed;
+  box-shadow: none !important;
+  transform: none !important;
+  pointer-events: none;
+}
+
+/* Loading state for buttons */
+.btn-loading, button[aria-busy="true"] {
+  pointer-events: none;
+  opacity: 0.85;
+}
+.btn-loading::before, button[aria-busy="true"]::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spinDual 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+/* 1. Primary Buttons */
+.btn-primary, .btn-primary-glow {
+  background: linear-gradient(180deg, #2b95ff 0%, #007BFF 55%, #005ecb 100%);
+  border: 1px solid rgba(110, 185, 255, 0.45);
+  color: #ffffff !important;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6),
+              0 4px 18px rgba(0, 123, 255, 0.4),
+              inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.btn-primary:hover:not(:disabled), .btn-primary-glow:hover:not(:disabled) {
+  background: linear-gradient(180deg, #42a3ff 0%, #0d82ff 55%, #0066d6 100%);
+  border-color: rgba(145, 205, 255, 0.65);
+  box-shadow: 0 8px 28px rgba(0, 123, 255, 0.58),
+              0 0 22px rgba(0, 123, 255, 0.38),
+              inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transform: translateY(-2px);
+}
+
+/* 2. Secondary Buttons - Elevated Dark Slate Glass */
+.btn-secondary, .btn-ghost, button.ghost {
+  background: linear-gradient(180deg, #161d2f 0%, #0e1320 100%) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.btn-secondary::after, .btn-ghost::after, button.ghost::after {
+  display: none;
+}
+.btn-secondary:hover:not(:disabled), .btn-ghost:hover:not(:disabled), button.ghost:hover:not(:disabled) {
+  background: linear-gradient(180deg, #1e273e 0%, #141b2d 100%) !important;
+  border-color: rgba(255, 255, 255, 0.26) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  transform: translateY(-1.5px);
+}
+
+/* 3. Outline Buttons - Crisp Blue-Tinted Translucent Border */
+.btn.outline, button.outline, .btn-outline, .btn-ghost-glow {
+  background: rgba(0, 123, 255, 0.05) !important;
+  color: #60a5fa !important;
+  border: 1px solid rgba(0, 123, 255, 0.4) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(0, 123, 255, 0.1);
+}
+.btn.outline::after, button.outline::after, .btn-outline::after, .btn-ghost-glow::after {
+  display: none;
+}
+.btn.outline:hover:not(:disabled), button.outline:hover:not(:disabled),
+.btn-outline:hover:not(:disabled), .btn-ghost-glow:hover:not(:disabled) {
+  background: rgba(0, 123, 255, 0.16) !important;
+  border-color: #389bff !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 18px rgba(0, 123, 255, 0.28), 0 0 16px rgba(0, 123, 255, 0.22) !important;
+  transform: translateY(-1.5px);
+}
+
+/* 4. Danger / Delete Buttons */
+.btn-neon, button.danger, .btn-danger {
+  background: linear-gradient(180deg, #ff335c 0%, #FF073A 58%, #cc0029 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 130, 155, 0.45) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6),
+              0 4px 16px rgba(255, 7, 58, 0.38),
+              inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.btn-neon:hover:not(:disabled), button.danger:hover:not(:disabled), .btn-danger:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ff4d70 0%, #ff1444 58%, #d9002c 100%) !important;
+  border-color: rgba(255, 160, 180, 0.65) !important;
+  box-shadow: 0 8px 26px rgba(255, 7, 58, 0.58),
+              0 0 20px rgba(255, 7, 58, 0.38),
+              inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  transform: translateY(-2px);
+  color: #ffffff !important;
+}
+
+.btn-danger-outline {
+  background: rgba(255, 7, 58, 0.07) !important;
+  border: 1px solid rgba(255, 7, 58, 0.34) !important;
+  color: #ff5c7c !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.btn-danger-outline::after {
+  display: none;
+}
+.btn-danger-outline:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ff335c 0%, #FF073A 100%) !important;
+  border-color: rgba(255, 130, 155, 0.6) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 20px rgba(255, 7, 58, 0.48) !important;
+  transform: translateY(-1.5px);
+}
+
+/* 5. Success / Confirmation Buttons */
+.btn-success {
+  background: linear-gradient(180deg, #20d99b 0%, #10b981 58%, #059669 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(110, 231, 183, 0.45) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6),
+              0 4px 16px rgba(16, 185, 129, 0.38),
+              inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.btn-success:hover:not(:disabled) {
+  background: linear-gradient(180deg, #34e0a6 0%, #12c98d 58%, #059e6e 100%) !important;
+  border-color: rgba(167, 243, 208, 0.65) !important;
+  box-shadow: 0 8px 26px rgba(16, 185, 129, 0.58),
+              0 0 20px rgba(16, 185, 129, 0.38),
+              inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  transform: translateY(-2px);
+}
+
+/* Sizing Modifiers */
+.btn-lg, button.lg {
+  padding: 13px 26px;
+  font-size: 15px;
+  border-radius: 12px;
+}
+
+.btn-sm, button.sm {
+  padding: 7px 14px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.btn-xs, button.xs {
+  padding: 5px 11px;
+  font-size: 11.5px;
+  border-radius: 7px;
+  font-weight: 600;
+}
+
+/* Cards & Panels */
+.card, article.card, .panel {
+  background: var(--noir-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s ease,
+              box-shadow 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.card:hover, article.card:hover, .panel:hover {
+  border-color: rgba(0, 123, 255, 0.4);
+  box-shadow: var(--shadow-md), 0 0 24px rgba(0, 123, 255, 0.12);
+  transform: translateY(-3px);
+}
+
+/* Form Elements */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="search"],
+textarea,
+select {
+  width: 100%;
+  padding: 12px 16px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #ffffff;
+  background-color: #0b0e15;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--bleu-electrique);
+  box-shadow: 0 0 0 3px var(--bleu-subtle), 0 0 12px rgba(0, 123, 255, 0.2);
+  background-color: #0f131d;
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--text-dim);
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+
+/* Badges & Chips */
+.badge, .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.badge-blue, .chip-blue {
+  background: var(--bleu-subtle);
+  color: #389bff;
+  border: 1px solid var(--bleu-border);
+}
+
+.badge-neon, .chip-neon {
+  background: var(--rouge-subtle);
+  color: #ff3b60;
+  border: 1px solid var(--rouge-border);
+}
+
+.badge-neutral, .chip {
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  border: 1px solid var(--border);
+}
+
+/* Status Pills */
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.pill.pending {
+  background: rgba(234, 179, 8, 0.15);
+  color: #facc15;
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
+
+.pill.accepted {
+  background: var(--bleu-subtle);
+  color: #389bff;
+  border: 1px solid var(--bleu-border);
+}
+
+.pill.completed {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.pill.rejected {
+  background: var(--rouge-subtle);
+  color: #ff3b60;
+  border: 1px solid var(--rouge-border);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--noir-profond);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #252b3b;
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--bleu-electrique);
+}
+
+/* ==========================================================================
+   BOOTSTRAP OVERRIDE - KEEP DEEP DARK THEME PURE (NO WHITE TABLES)
+   ========================================================================== */
+.table,
+table.table,
+.table > :not(caption) > * > *,
+.table-card,
+.admin-table,
+.table-wrap {
+  --bs-table-bg: transparent !important;
+  --bs-table-color: #cbd5e1 !important;
+  --bs-table-hover-bg: rgba(0, 123, 255, 0.06) !important;
+  --bs-table-hover-color: #ffffff !important;
+  --bs-table-border-color: #1a2233 !important;
+  background-color: transparent !important;
+  color: #cbd5e1 !important;
+  border-color: #1a2233 !important;
+}
+
+table, tr, td, th {
+  border-color: #1a2233 !important;
+}
+
+
+/* ==========================================================================
+   GLOBAL ANIMATIONS, VIEW TRANSITIONS & MODERN LOADING STATES
+   ========================================================================== */
+
+/* Smooth Route View Transitions */
+@keyframes vtFadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes vtFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+::view-transition-old(root) {
+  animation: vtFadeOut 0.16s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: vtFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Entrance Keyframes */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideDownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes shimmerSkeleton {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes spinDual {
+  to { transform: rotate(360deg); }
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade {
+  animation: fadeIn 0.3s ease both;
+}
+
+/* Modern Dual-Ring Spinner */
+.spinner {
+  width: 26px;
+  height: 26px;
+  border: 2.5px solid rgba(0, 123, 255, 0.18);
+  border-top-color: #007BFF;
+  border-right-color: #38bdf8;
+  border-radius: 50%;
+  animation: spinDual 0.75s linear infinite;
+  display: inline-block;
+}
+
+/* Shimmering Skeleton Loaders */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    #0d121f 25%,
+    #182238 50%,
+    #0d121f 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSkeleton 1.5s infinite linear;
+  border-radius: 8px;
+}
+
+.skeleton-line {
+  height: 12px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+}
+
+.skeleton-line.short {
+  width: 45%;
+}
+
+.skeleton-line.medium {
+  width: 75%;
+}
+
+.skeleton-card {
+  background: #080b12;
+  border: 1px solid #1a2233;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Respect user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

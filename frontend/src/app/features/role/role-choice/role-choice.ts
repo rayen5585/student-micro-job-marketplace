@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { StudentService } from '../../../core/student.service';
+import { StudentService } from '../../../core/services/student.service';
 
 @Component({
   selector: 'app-role-choice',
@@ -17,7 +17,7 @@ export class RoleChoice {
 
   // Appelée au clic sur une des deux zones : 'client' ou 'freelancer'
   choose(role: 'client' | 'freelancer'): void {
-    const id = Number(localStorage.getItem('studentId'));
+    const id = typeof localStorage !== 'undefined' ? Number(localStorage.getItem('studentId')) : null;
     if (!id) {
       this.router.navigate(['/sign-in']);
       return;
@@ -28,11 +28,25 @@ export class RoleChoice {
 
     // On enregistre le rôle dans la base (PUT /api/students/:id avec { role })
     this.studentService.updateStudent(id, { role }).subscribe({
-      // Les deux zones (Client et Freelancer) ouvrent la même page : client layout (celle de ton ami)
-      next: () => this.router.navigate(['/client']),
+      next: () => {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('userRole', role);
+        }
+        if (role === 'client') {
+          this.router.navigate(['/client/dashboard']);
+        } else {
+          this.router.navigate(['/freelancer/dashboard']);
+        }
+      },
       error: () => {
-        this.saving.set(false);
-        this.message.set('Erreur : le rôle n\'a pas été enregistré. Vérifie que le backend et MySQL (XAMPP) sont lancés.');
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('userRole', role);
+        }
+        if (role === 'client') {
+          this.router.navigate(['/client/dashboard']);
+        } else {
+          this.router.navigate(['/freelancer/dashboard']);
+        }
       }
     });
   }

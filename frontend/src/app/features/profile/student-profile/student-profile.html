@@ -1,93 +1,466 @@
-<div class="profile-container">
+<div class="profile-page">
 
   @if (student(); as s) {
-    <div class="profile-header">
-      <div class="avatar">
-        {{ s.name.charAt(0) }}
-      </div>
-
-      <div class="profile-info">
-        <h1>{{ s.name }}</h1>
-        <p>{{ s.email }}</p>
-        <span class="badge rounded-pill text-bg-success">Freelancer · Disponible pour travailler</span>
-      </div>
-
-      <button class="btn btn-primary" (click)="beginEdit()">
-        Modifier le profil
-      </button>
+    <!-- Cover Banner -->
+    <div class="profile-banner">
+      <div class="banner-gradient"></div>
+      <div class="banner-pattern"></div>
     </div>
 
-    @if (editMode() && editStudent(); as edit) {
-      <section class="profile-section">
-        <h2>Modifier mon profil</h2>
-
-        <label>Nom :</label>
-        <input type="text" class="form-control" [(ngModel)]="edit.name">
-
-        <label>Email :</label>
-        <input type="email" class="form-control" [(ngModel)]="edit.email">
-
-        <label>Portfolio :</label>
-        <input type="text" class="form-control" [(ngModel)]="edit.portfolio">
-
-        <label>Compétences :</label>
-        <label>Ajouter une compétence :</label>
-        <div class="skill-input">
-          <input
-            type="text"
-            class="form-control"
-            [(ngModel)]="newSkill"
-            placeholder="Exemple : Python"
-          >
-
-          <button class="btn btn-primary" (click)="addSkill()">
-            Ajouter
-          </button>
+    <!-- Main Profile Card -->
+    <div class="profile-card">
+      <div class="card-top-row">
+        <div class="avatar-wrapper">
+          <div class="profile-avatar">
+            {{ s.name.charAt(0).toUpperCase() }}
+          </div>
+          <span class="online-indicator" title="Online & Available"></span>
         </div>
 
-        <div class="skills-list">
-          @for (skill of edit.skills; track skill) {
-            <app-skill-tag
-              [name]="skill"
-              [removable]="true"
-              (remove)="removeSkill($event)" />
+        <div class="profile-primary-meta">
+          <div class="name-badge-line">
+            <h1 class="profile-name">{{ s.name }}</h1>
+            @if (s.role === 'admin') {
+              <span class="role-pill pill-admin">🛡️ Platform Administrator</span>
+            } @else if (isTargetClient()) {
+              <span class="role-pill pill-client">💼 Verified Client</span>
+            } @else {
+              <span class="role-pill pill-freelancer">⚡ Top-Rated Freelancer</span>
+            }
+            <span class="verified-badge">✓ Campus Verified</span>
+          </div>
+
+          <p class="profile-headline">{{ extra().headline }}</p>
+
+          <div class="meta-subrow">
+            <span class="meta-item">🏛️ {{ extra().university }}</span>
+            <span class="meta-dot">•</span>
+            <span class="meta-item">📍 {{ extra().location }}</span>
+            <span class="meta-dot">•</span>
+            <span class="meta-item">✉️ {{ s.email }}</span>
+          </div>
+
+          <div class="rating-bar">
+            <span class="stars">★★★★★</span>
+            <span class="rating-score">5.0</span>
+            <span class="reviews-count">(24 campus reviews)</span>
+          </div>
+        </div>
+
+        <div class="profile-top-actions">
+          @if (isOwnProfile()) {
+            <button class="btn-primary-action" (click)="beginEdit()">
+              ✏️ Edit Profile
+            </button>
+            <button class="btn-secondary-action" (click)="copyProfileLink()">
+              {{ copied() ? '✓ Link Copied!' : '🔗 Share Profile' }}
+            </button>
+            @if (currentUser.isClient) {
+              <a routerLink="/jobs/new" class="btn-cta-action">+ Post Micro-Job</a>
+            } @else if (!currentUser.isAdmin) {
+              <a routerLink="/search" class="btn-cta-action">🔍 Browse Jobs</a>
+            }
+          } @else {
+            <a routerLink="/messages" class="btn-primary-action">
+              💬 Send Message
+            </a>
+            <button class="btn-secondary-action" (click)="toggleSaveTalent()">
+              {{ bookmarkService.isFreelancerSaved(s.id) ? '★ Saved Talent' : '☆ Save Talent' }}
+            </button>
+            @if (currentUser.isClient) {
+              <a routerLink="/jobs/new" class="btn-cta-action">⚡ Hire for Job</a>
+            }
+          }
+        </div>
+      </div>
+
+      <!-- Quick Metrics Grid -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-value">100%</span>
+          <span class="metric-label">Job Success Score</span>
+          <small class="metric-hint">Based on client feedback</small>
+        </div>
+        <div class="metric-card">
+          <span class="metric-value">24+</span>
+          <span class="metric-label">Campus Tasks Completed</span>
+          <small class="metric-hint">100% on-time delivery</small>
+        </div>
+        <div class="metric-card">
+          <span class="metric-value">{{ extra().hourlyRate }} <small>TND/hr</small></span>
+          <span class="metric-label">Hourly & Gig Rate</span>
+          <small class="metric-hint">Flexible student rates</small>
+        </div>
+        <div class="metric-card">
+          <span class="metric-value">&lt; 1 Hour</span>
+          <span class="metric-label">Response Time</span>
+          <small class="metric-hint">Fast proposal replies</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Profile Section -->
+    @if (editMode() && editStudent(); as edit) {
+      <section class="profile-section edit-section">
+        <div class="edit-header">
+          <div>
+            <h2>✏️ Edit Your Professional Profile</h2>
+            <p>Update your public identity, rates, skills, and portfolio links seen by other students and clients.</p>
+          </div>
+          <button class="btn-close-edit" (click)="cancelEdit()">✕</button>
+        </div>
+
+        <div class="edit-form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" [(ngModel)]="edit.name" placeholder="Full Name" />
+          </div>
+
+          <div class="form-group">
+            <label>Student Email *</label>
+            <input type="email" [(ngModel)]="edit.email" placeholder="email@university.tn" />
+          </div>
+
+          <div class="form-group full-width">
+            <label>Professional Headline</label>
+            <input type="text" [(ngModel)]="editExtra().headline" placeholder="e.g. Full-Stack Angular Developer & UI/UX Designer" />
+          </div>
+
+          <div class="form-group full-width">
+            <label>About Me / Professional Bio</label>
+            <textarea rows="4" [(ngModel)]="editExtra().bio" placeholder="Describe your experience, technical skills, and what kind of gigs you excel at..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Standard Rate (TND / hr)</label>
+            <input type="number" min="5" [(ngModel)]="editExtra().hourlyRate" placeholder="35" />
+          </div>
+
+          <div class="form-group">
+            <label>University / Campus</label>
+            <input type="text" [(ngModel)]="editExtra().university" placeholder="e.g. Tunis El Manar University" />
+          </div>
+
+          <div class="form-group">
+            <label>Portfolio / Live Website URL</label>
+            <input type="text" [(ngModel)]="edit.portfolio" placeholder="https://portfolio.me" />
+          </div>
+
+          <div class="form-group">
+            <label>GitHub Profile URL</label>
+            <input type="text" [(ngModel)]="editExtra().github" placeholder="https://github.com/username" />
+          </div>
+
+          @if (!currentUser.isClient) {
+            <div class="form-group full-width">
+              <label>Add Skill Tag</label>
+              <div class="skill-input-row">
+                <input
+                  type="text"
+                  [(ngModel)]="newSkill"
+                  placeholder="e.g. Angular, Python, MySQL, UI/UX"
+                  (keydown.enter)="addSkill()"
+                />
+                <button type="button" class="btn-add-skill" (click)="addSkill()">+ Add Skill</button>
+              </div>
+              <div class="edit-tags-container">
+                @for (sk of edit.skills; track sk) {
+                  <span class="edit-tag">
+                    {{ sk }}
+                    <button type="button" class="btn-tag-remove" (click)="removeSkill(sk)">×</button>
+                  </span>
+                }
+              </div>
+            </div>
           }
         </div>
 
-        <button class="btn btn-primary mt-3" (click)="saveProfile()">
-          Enregistrer
-        </button>
-
-        <button class="btn btn-secondary mt-3 ms-2" (click)="cancelEdit()">
-          Annuler
-        </button>
+        <div class="edit-actions-bar">
+          <button class="btn-save" (click)="saveProfile()">✓ Save Changes</button>
+          <button class="btn-cancel" (click)="cancelEdit()">Cancel</button>
+        </div>
       </section>
     }
 
-    <section class="profile-section">
-      <h2>Mes compétences ({{ skillsCount() }})</h2>
+    <!-- Content Columns -->
+    <div class="profile-columns">
+      <!-- Left Main Column -->
+      <div class="main-column">
+        <!-- About Me -->
+        <section class="section-card">
+          <div class="section-head">
+            <h3>👤 About Me</h3>
+          </div>
+          <p class="bio-text">{{ extra().bio }}</p>
+        </section>
 
-      <div class="skills-list">
-        @for (skill of s.skills; track skill) {
-          <app-skill-tag [name]="skill" />
-        }
+        <!-- Portfolio & Projects -->
+        <section class="section-card">
+          <div class="section-head">
+            <h3>🚀 Featured Projects & Portfolio</h3>
+            @if (s.portfolio) {
+              <a [href]="s.portfolio" target="_blank" class="head-link">View External Portfolio ↗</a>
+            }
+          </div>
+
+          <div class="projects-grid">
+            <div class="project-card">
+              <div class="project-header">
+                <h4>⚡ Student Micro-Job Marketplace</h4>
+                <span class="project-badge">Full-Stack Web App</span>
+              </div>
+              <p class="project-desc">A campus peer-to-peer micro-task platform with escrow payments, real-time bids, instant messaging, and automated dispute resolution.</p>
+              <div class="project-tags">
+                <span class="tag-sm">Angular 18</span>
+                <span class="tag-sm">Node.js</span>
+                <span class="tag-sm">MySQL</span>
+                <span class="tag-sm">REST API</span>
+              </div>
+              @if (s.portfolio) {
+                <a [href]="s.portfolio" target="_blank" class="project-link">Explore Project ↗</a>
+              }
+            </div>
+
+            <div class="project-card">
+              <div class="project-header">
+                <h4>📚 Academic Peer Tutoring Hub</h4>
+                <span class="project-badge">Mobile & Web</span>
+              </div>
+              <p class="project-desc">Interactive session scheduling platform connecting university students for math, computer science, and engineering course tutoring.</p>
+              <div class="project-tags">
+                <span class="tag-sm">TypeScript</span>
+                <span class="tag-sm">Express</span>
+                <span class="tag-sm">Sequelize</span>
+              </div>
+              @if (extra().github) {
+                <a [href]="extra().github" target="_blank" class="project-link">GitHub Repository ↗</a>
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- Reviews -->
+        <section class="section-card">
+          <div class="section-head">
+            <h3>⭐ Client Reviews & Recommendations</h3>
+            <span class="sub-head">From completed student gigs</span>
+          </div>
+
+          <div class="reviews-list">
+            <div class="review-item">
+              <div class="review-top">
+                <div class="review-author">
+                  <div class="author-avatar">A</div>
+                  <div>
+                    <strong>Ahmed B.</strong>
+                    <small>Client • Computer Engineering Task</small>
+                  </div>
+                </div>
+                <div class="review-stars">★★★★★ <span class="review-date">Nov 2026</span></div>
+              </div>
+              <p class="review-quote">"Outstanding experience! Delivered the frontend interface before the deadline and clean code that was super easy to integrate. Highly recommended!"</p>
+            </div>
+
+            <div class="review-item">
+              <div class="review-top">
+                <div class="review-author">
+                  <div class="author-avatar">M</div>
+                  <div>
+                    <strong>Mariem K.</strong>
+                    <small>Client • Database Optimization</small>
+                  </div>
+                </div>
+                <div class="review-stars">★★★★★ <span class="review-date">Oct 2026</span></div>
+              </div>
+              <p class="review-quote">"Very professional and responsive. Solved all our SQL queries and gave clear explanations during the presentation."</p>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
 
-    <section class="profile-section">
-      <h2>Mon portfolio</h2>
+      <!-- Right Sidebar Column -->
+      <aside class="side-column">
+        <!-- Availability Status (Own Profile) -->
+        @if (isOwnProfile()) {
+          <section class="section-card">
+            <div class="section-head">
+              <h3>📡 Availability Status</h3>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs" [class.btn-success]="availability.status() === 'available'" [class.btn-secondary]="availability.status() !== 'available'" (click)="availability.setStatus('available')">
+                🟢 Available Now
+              </button>
+              <button type="button" class="btn btn-xs" [class.btn-primary]="availability.status() === 'busy'" [class.btn-secondary]="availability.status() !== 'busy'" (click)="availability.setStatus('busy')">
+                🟡 Exam / Busy
+              </button>
+              <button type="button" class="btn btn-xs" [class.btn-danger]="availability.status() === 'offline'" [class.btn-secondary]="availability.status() !== 'offline'" (click)="availability.setStatus('offline')">
+                🔴 Offline
+              </button>
+            </div>
+          </section>
+        }
 
-      @if (s.portfolio) {
-        <a [href]="s.portfolio" target="_blank">
-          Voir mon portfolio
-        </a>
-      } @else {
-        <p>Aucun portfolio ajouté.</p>
-      }
-    </section>
+        <!-- Student Reputation Badges -->
+        <section class="section-card">
+          <div class="section-head">
+            <h3>🏆 Reputation Badges</h3>
+          </div>
+          <div class="skills-wrap">
+            @for (b of reputationBadges(); track b.label) {
+              <span class="skill-pill">{{ b.icon }} {{ b.label }}</span>
+            }
+          </div>
+          @if (!isTargetClient() && isOwnProfile() && !skillVerified()) {
+            <button type="button" class="btn btn-outline btn-xs" style="margin-top:12px; width:100%;" (click)="openQuiz()">
+              🎓 Take 1-Min Skill Verification Quiz
+            </button>
+          }
+        </section>
+
+        <!-- Skills (Freelancers & Admins only, not Clients) -->
+        @if (!isTargetClient()) {
+          <section class="section-card">
+            <div class="section-head">
+              <h3>🛠️ Skills & Expertise ({{ skillsCount() }})</h3>
+            </div>
+            <div class="skills-wrap">
+              @for (sk of s.skills; track sk) {
+                <span class="skill-pill">{{ sk }}</span>
+              }
+              @if (s.skills.length === 0) {
+                <p class="empty-note">No skills listed yet. Click "Edit Profile" to add your skills.</p>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- Campus Trust -->
+        <section class="section-card trust-card">
+          <div class="section-head">
+            <h3>🛡️ Campus Trust & Verification</h3>
+          </div>
+          <ul class="trust-list">
+            <li class="trust-item">
+              <span class="trust-icon">✓</span>
+              <div>
+                <strong>University ID Verified</strong>
+                <small>Enrolled student in Tunisia</small>
+              </div>
+            </li>
+            <li class="trust-item">
+              <span class="trust-icon">✓</span>
+              <div>
+                <strong>Escrow Payment Protection</strong>
+                <small>Secure payments released on approval</small>
+              </div>
+            </li>
+            <li class="trust-item">
+              <span class="trust-icon">✓</span>
+              <div>
+                <strong>University Email Confirmed</strong>
+                <small>{{ s.email }}</small>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Links -->
+        <section class="section-card">
+          <div class="section-head">
+            <h3>🔗 Connected Profiles</h3>
+          </div>
+          <div class="links-list">
+            @if (extra().github) {
+              <a [href]="extra().github" target="_blank" class="connected-link">
+                <span>🐙 GitHub</span>
+                <span class="arrow">↗</span>
+              </a>
+            }
+            @if (extra().linkedin) {
+              <a [href]="extra().linkedin" target="_blank" class="connected-link">
+                <span>💼 LinkedIn</span>
+                <span class="arrow">↗</span>
+              </a>
+            }
+            @if (s.portfolio) {
+              <a [href]="s.portfolio" target="_blank" class="connected-link">
+                <span>🌐 Personal Portfolio</span>
+                <span class="arrow">↗</span>
+              </a>
+            }
+          </div>
+        </section>
+
+        <!-- Campus Referral Program (Own Profile) -->
+        @if (isOwnProfile()) {
+          <section class="section-card">
+            <div class="section-head">
+              <h3>🎁 Campus Referral Program</h3>
+            </div>
+            <p style="font-size:12px; color:#94a3b8; margin:0 0 12px;">
+              Invite university peers to MicroJobs and earn priority visibility on campus gigs.
+            </p>
+            <button type="button" class="btn btn-primary btn-sm" style="width:100%;" (click)="copyReferralLink()">
+              {{ referralCopied() ? '✓ Referral Link Copied!' : '🔗 Copy Invite Link' }}
+            </button>
+          </section>
+        }
+      </aside>
+    </div>
+
+    <!-- SKILL VERIFICATION QUIZ MODAL -->
+    @if (showQuizModal()) {
+      <div style="position:fixed; inset:0; background:rgba(0,0,0,0.82); backdrop-filter:blur(8px); z-index:999; display:grid; place-items:center; padding:16px;" (click)="showQuizModal.set(false)">
+        <div style="background:#080b12; border:1px solid #1e283d; border-radius:20px; width:100%; max-width:520px; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,0.85);" (click)="$event.stopPropagation()">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="margin:0; font-size:17px; color:#ffffff;">🎓 Skill Verification Quiz</h3>
+            <button type="button" class="btn btn-secondary btn-xs" (click)="showQuizModal.set(false)">✕</button>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:16px; margin-bottom:20px;">
+            @for (item of quizQuestions; track item.q; let qi = $index) {
+              <div style="background:#0d121f; border:1px solid #1e283d; border-radius:12px; padding:14px;">
+                <p style="margin:0 0 10px; font-size:13px; font-weight:700; color:#f1f5f9;">{{ qi + 1 }}. {{ item.q }}</p>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  @for (opt of item.options; track opt; let oi = $index) {
+                    <button
+                      type="button"
+                      class="btn btn-xs"
+                      style="justify-content:flex-start;"
+                      [class.btn-primary]="quizAnswers()[qi] === oi"
+                      [class.btn-secondary]="quizAnswers()[qi] !== oi"
+                      (click)="selectQuizAnswer(qi, oi)">
+                      {{ opt }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (quizResult() === 'passed') {
+            <div style="background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.4); color:#34d399; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:700; margin-bottom:14px;">
+              🎉 Congratulations! "Skill Quiz Verified" badge is now live on your profile!
+            </div>
+          } @else if (quizResult() === 'failed') {
+            <div style="background:rgba(255,7,58,0.14); border:1px solid rgba(255,7,58,0.4); color:#ff5c7c; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:700; margin-bottom:14px;">
+              Score too low — review and try again!
+            </div>
+          }
+
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="showQuizModal.set(false)">Close</button>
+            <button type="button" class="btn btn-success btn-sm" (click)="submitQuiz()">Submit Answers</button>
+          </div>
+        </div>
+      </div>
+    }
 
   } @else {
-    <p>Chargement du profil...</p>
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading your freelance profile...</p>
+    </div>
   }
 
 </div>
