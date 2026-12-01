@@ -2,7 +2,7 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProposalService } from '../proposal.service';
-import { CurrentUser } from '../../../core/current-user';
+import { CurrentUser } from '../../../core/services/current-user';
 
 @Component({
   selector: 'app-proposal-form',
@@ -16,6 +16,24 @@ import { CurrentUser } from '../../../core/current-user';
       </div>
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="pitch-form">
+        <!-- Quick Pitch Templates -->
+        <div class="templates-bar">
+          <span class="templates-label">⚡ Quick Pitch Templates:</span>
+          <div class="templates-pills">
+            @for (tpl of templates(); track tpl.id) {
+              <button type="button" class="btn btn-outline btn-xs" (click)="applyTemplate(tpl.body)">
+                {{ tpl.title }}
+              </button>
+            }
+            <button type="button" class="btn btn-secondary btn-xs" (click)="saveCurrentAsTemplate()" title="Save current text as reusable template">
+              💾 Save Draft as Template
+            </button>
+          </div>
+          @if (templateSavedMsg()) {
+            <small style="color:#34d399; font-weight:600;">{{ templateSavedMsg() }}</small>
+          }
+        </div>
+
         <div class="field-item">
           <label for="coverLetter">Cover Letter & Proposed Solution *</label>
           <textarea
@@ -183,33 +201,66 @@ import { CurrentUser } from '../../../core/current-user';
 
     .btn-submit {
       flex: 1;
-      padding: 13px 20px;
-      background: #007BFF;
+      padding: 13px 22px;
+      background: linear-gradient(180deg, #1f8aff 0%, #007BFF 60%, #0066d6 100%);
       color: #ffffff;
-      border: none;
-      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
       font-size: 15px;
       font-weight: 700;
+      letter-spacing: -0.01em;
       cursor: pointer;
-      box-shadow: 0 4px 15px rgba(0, 123, 255, 0.35);
-      transition: all 0.2s ease;
+      box-shadow: 0 4px 16px rgba(0, 123, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .btn-submit:hover:not(:disabled) {
-      background: #0062cc;
-      box-shadow: 0 6px 25px rgba(0, 123, 255, 0.6);
-      transform: translateY(-1px);
+      background: linear-gradient(180deg, #389bff 0%, #0073ef 60%, #005bbd 100%);
+      box-shadow: 0 8px 28px rgba(0, 123, 255, 0.65), 0 0 18px rgba(0, 123, 255, 0.4);
+      transform: translateY(-2px);
     }
 
     .btn-cancel {
-      padding: 13px 20px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid #283042;
+      padding: 13px 22px;
+      background: #0b0f18;
+      border: 1px solid #1e283d;
       color: #cbd5e1;
-      border-radius: 10px;
+      border-radius: 12px;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: -0.01em;
       cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn-cancel:hover {
+      background: #121927;
+      color: #ffffff;
+      border-color: rgba(0, 123, 255, 0.5);
+      transform: translateY(-1.5px);
+    }
+
+    .templates-bar {
+      background: #090d16;
+      border: 1px solid #1a2233;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .templates-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .templates-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
   `,
 })
@@ -224,6 +275,25 @@ export class ProposalForm implements OnInit {
   loading = signal(false);
   error = signal('');
   success = signal(false);
+  templateSavedMsg = signal('');
+
+  templates = signal([
+    {
+      id: 't1',
+      title: '⚡ Full-Stack / Web',
+      body: 'Hi! I am a Computer Science student specializing in Angular, TypeScript, and Node.js. I have carefully reviewed your requirements and can deliver clean, responsive, well-tested code ahead of schedule with daily progress updates.'
+    },
+    {
+      id: 't2',
+      title: '🎨 UI/UX & Frontend',
+      body: 'Hello! I specialize in modern dark/light UI design and responsive CSS/Angular components. I can craft a polished, accessible interface matching your brand and deliver within your timeline.'
+    },
+    {
+      id: 't3',
+      title: '📊 Python / Data / Script',
+      body: 'Hi there! I have strong experience with Python, SQL, and automation scripts. I can build a reliable, documented solution and walk you through how to run it.'
+    }
+  ]);
 
   form = this.fb.nonNullable.group({
     coverLetter: ['', [Validators.required, Validators.minLength(20), Validators.maxLength(2000)]],
@@ -239,6 +309,33 @@ export class ProposalForm implements OnInit {
     if (this.currentUser.isClient) {
       this.error.set('Clients cannot submit proposals. Only freelancers can pitch on jobs.');
     }
+    if (typeof localStorage !== 'undefined') {
+      const custom = localStorage.getItem('microjobs_custom_pitch_tpl');
+      if (custom) {
+        this.templates.update(list => [...list, { id: 'custom', title: '⭐ My Saved Template', body: custom }]);
+      }
+    }
+  }
+
+  applyTemplate(body: string) {
+    this.form.patchValue({ coverLetter: body });
+  }
+
+  saveCurrentAsTemplate() {
+    const text = this.form.controls.coverLetter.value.trim();
+    if (text.length < 20) {
+      this.templateSavedMsg.set('Write at least 20 characters first to save as template.');
+      return;
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('microjobs_custom_pitch_tpl', text);
+    }
+    this.templates.update(list => [
+      ...list.filter(t => t.id !== 'custom'),
+      { id: 'custom', title: '⭐ My Saved Template', body: text }
+    ]);
+    this.templateSavedMsg.set('✓ Saved as reusable template!');
+    setTimeout(() => this.templateSavedMsg.set(''), 3000);
   }
 
   cancel() {

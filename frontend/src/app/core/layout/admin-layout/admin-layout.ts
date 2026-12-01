@@ -18,10 +18,13 @@ import { AdminService } from '../../../features/admin/admin.service';
 
         <span class="section">CONTROL PANEL</span>
         <nav>
-          <a routerLink="/admin/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">📊 Dashboard & Analytics</a>
+          <a routerLink="/admin/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">📊 Executive Overview</a>
           <a routerLink="/admin/users" routerLinkActive="active">👥 Users Management</a>
           <a routerLink="/admin/jobs" routerLinkActive="active">💼 Jobs Management</a>
           <a routerLink="/admin/proposals" routerLinkActive="active">📬 Proposals Management</a>
+          <a routerLink="/admin/payments" routerLinkActive="active">💳 Escrow & Payments</a>
+          <a routerLink="/admin/categories" routerLinkActive="active">🏷️ Categories & Domains</a>
+          <a routerLink="/admin/reports" routerLinkActive="active">🛡️ Reports & Health</a>
         </nav>
 
         <div class="clock">

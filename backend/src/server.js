@@ -1,13 +1,17 @@
 require('dotenv').config();
 const express = require('express');
+const http = require('http');
 const cors = require('cors');
+const mysql = require('mysql2/promise');
 const sequelize = require('./config/db');
+const { initWebSocket } = require('./websocket/ws.manager');
 
 // ─── Models (must be loaded before sync) ────────────────────────────────────
 const User = require('./modules/users/user.model');           // Single unified users table
 const Category = require('./modules/categories/category.model'); // Categories table
 require('./modules/jobs/job.model');                          // Jobs table
 require('./modules/proposals/proposal.associations');          // Proposals + FK relations
+require('./modules/payments/payment.model');                   // Escrow & Payments table
 
 const app = express();
 
@@ -20,6 +24,9 @@ app.use(cors({
 app.use(express.json());
 
 // ─── Routes ──────────────────────────────────────────────────────────────────
+
+// Google OAuth 2.0 Redirect & Callback: /auth/google & /auth/google/callback
+app.use('/', require('./modules/users/google-oauth.routes'));
 
 // Auth & Users: /api/students & /api/users
 app.use('/api', require('./modules/users/users.routes'));
@@ -36,6 +43,9 @@ app.use('/api/search', require('./modules/search/search.routes'));
 // Admin panel (overview, users, jobs, proposals, categories, stats, reports)
 app.use('/api/admin', require('./modules/admin/admin.routes'));
 
+// Payments & Escrow Protection
+app.use('/api/payments', require('./modules/payments/payment.routes'));
+
 // Notifications
 app.use('/api/notifications', require('./modules/notifications/notification.routes'));
 
@@ -51,13 +61,34 @@ app.use(require('./middlewares/error.middleware'));
 // ─── Start ───────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 3000;
 
+async function ensureDatabase() {
+  const host = process.env.DB_HOST || '127.0.0.1';
+  const port = process.env.DB_PORT || 3306;
+  const user = process.env.DB_USER || 'root';
+  const password = process.env.DB_PASS || '';
+  const database = process.env.DB_NAME || 'student_micro_job_marketplace';
+
+  const connection = await mysql.createConnection({ host, port, user, password });
+  await connection.query(`CREATE DATABASE IF NOT EXISTS \`${database}\`;`);
+  await connection.end();
+}
+
 async function bootstrap() {
   try {
+    // 1. Ensure MySQL database exists before Sequelize connects
+    await ensureDatabase();
+
+    // 2. Sync database schema
     await sequelize.sync({ alter: true });
     console.log('✅ Database connected & tables synced');
 
     // Remove obsolete students table if present
     await sequelize.query('DROP TABLE IF EXISTS students').catch(() => {});
+
+    // Ensure email verification columns exist on users table
+    await sequelize.query('ALTER TABLE users ADD COLUMN isEmailVerified TINYINT(1) DEFAULT 0').catch(() => {});
+    await sequelize.query('ALTER TABLE users ADD COLUMN verificationCode VARCHAR(6) NULL').catch(() => {});
+    await sequelize.query('ALTER TABLE users ADD COLUMN verificationExpires DATETIME NULL').catch(() => {});
 
     // Ensure default admin exists
     const [adminUser] = await User.findOrCreate({
@@ -91,11 +122,29 @@ async function bootstrap() {
       }).catch(() => {});
     }
 
-    app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
+    const server = http.createServer(app);
+    initWebSocket(server);
+
+    server.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
   } catch (err) {
-    console.error('❌ Database error:', err.message || err);
-    // Start HTTP server anyway so frontend does not face hard network errors
-    app.listen(PORT, () => console.log(`🚀 Server running in fallback mode on http://localhost:${PORT}`));
+    const isConnIssue = 
+      err.code === 'ECONNREFUSED' || 
+      err.code === 'EACCES' || 
+      (err.parent && (err.parent.code === 'ECONNREFUSED' || err.parent.code === 'EACCES'));
+
+    if (isConnIssue) {
+      console.error('\n======================================================');
+      console.error('❌ [MySQL Connection Error: ' + (err.code || (err.parent && err.parent.code)) + ']');
+      console.error('MySQL is not running on 127.0.0.1:3306.');
+      console.error('👉 Please open XAMPP Control Panel and click "Start" next to MySQL.');
+      console.error('======================================================\n');
+    } else {
+      console.error('❌ Database error:', err.message || err);
+    }
+    // Start HTTP & WS server anyway so frontend does not face hard network errors
+    const server = http.createServer(app);
+    initWebSocket(server);
+    server.listen(PORT, () => console.log(`🚀 Server running in fallback mode on http://localhost:${PORT}`));
   }
 }
 

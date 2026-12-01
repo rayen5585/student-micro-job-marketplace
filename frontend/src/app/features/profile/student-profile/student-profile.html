@@ -20,9 +20,9 @@
         <div class="profile-primary-meta">
           <div class="name-badge-line">
             <h1 class="profile-name">{{ s.name }}</h1>
-            @if (currentUser.isAdmin) {
+            @if (s.role === 'admin') {
               <span class="role-pill pill-admin">🛡️ Platform Administrator</span>
-            } @else if (currentUser.isClient) {
+            } @else if (isTargetClient()) {
               <span class="role-pill pill-client">💼 Verified Client</span>
             } @else {
               <span class="role-pill pill-freelancer">⚡ Top-Rated Freelancer</span>
@@ -48,16 +48,28 @@
         </div>
 
         <div class="profile-top-actions">
-          <button class="btn-primary-action" (click)="beginEdit()">
-            ✏️ Edit Profile
-          </button>
-          <button class="btn-secondary-action" (click)="copyProfileLink()">
-            {{ copied() ? '✓ Link Copied!' : '🔗 Share Profile' }}
-          </button>
-          @if (currentUser.isClient) {
-            <a routerLink="/jobs/new" class="btn-cta-action">+ Post Micro-Job</a>
-          } @else if (!currentUser.isAdmin) {
-            <a routerLink="/search" class="btn-cta-action">🔍 Browse Jobs</a>
+          @if (isOwnProfile()) {
+            <button class="btn-primary-action" (click)="beginEdit()">
+              ✏️ Edit Profile
+            </button>
+            <button class="btn-secondary-action" (click)="copyProfileLink()">
+              {{ copied() ? '✓ Link Copied!' : '🔗 Share Profile' }}
+            </button>
+            @if (currentUser.isClient) {
+              <a routerLink="/jobs/new" class="btn-cta-action">+ Post Micro-Job</a>
+            } @else if (!currentUser.isAdmin) {
+              <a routerLink="/search" class="btn-cta-action">🔍 Browse Jobs</a>
+            }
+          } @else {
+            <a routerLink="/messages" class="btn-primary-action">
+              💬 Send Message
+            </a>
+            <button class="btn-secondary-action" (click)="toggleSaveTalent()">
+              {{ bookmarkService.isFreelancerSaved(s.id) ? '★ Saved Talent' : '☆ Save Talent' }}
+            </button>
+            @if (currentUser.isClient) {
+              <a routerLink="/jobs/new" class="btn-cta-action">⚡ Hire for Job</a>
+            }
           }
         </div>
       </div>
@@ -139,26 +151,28 @@
             <input type="text" [(ngModel)]="editExtra().github" placeholder="https://github.com/username" />
           </div>
 
-          <div class="form-group full-width">
-            <label>Add Skill Tag</label>
-            <div class="skill-input-row">
-              <input
-                type="text"
-                [(ngModel)]="newSkill"
-                placeholder="e.g. Angular, Python, MySQL, UI/UX"
-                (keydown.enter)="addSkill()"
-              />
-              <button type="button" class="btn-add-skill" (click)="addSkill()">+ Add Skill</button>
+          @if (!currentUser.isClient) {
+            <div class="form-group full-width">
+              <label>Add Skill Tag</label>
+              <div class="skill-input-row">
+                <input
+                  type="text"
+                  [(ngModel)]="newSkill"
+                  placeholder="e.g. Angular, Python, MySQL, UI/UX"
+                  (keydown.enter)="addSkill()"
+                />
+                <button type="button" class="btn-add-skill" (click)="addSkill()">+ Add Skill</button>
+              </div>
+              <div class="edit-tags-container">
+                @for (sk of edit.skills; track sk) {
+                  <span class="edit-tag">
+                    {{ sk }}
+                    <button type="button" class="btn-tag-remove" (click)="removeSkill(sk)">×</button>
+                  </span>
+                }
+              </div>
             </div>
-            <div class="edit-tags-container">
-              @for (sk of edit.skills; track sk) {
-                <span class="edit-tag">
-                  {{ sk }}
-                  <button type="button" class="btn-tag-remove" (click)="removeSkill(sk)">×</button>
-                </span>
-              }
-            </div>
-          </div>
+          }
         </div>
 
         <div class="edit-actions-bar">
@@ -266,20 +280,59 @@
 
       <!-- Right Sidebar Column -->
       <aside class="side-column">
-        <!-- Skills -->
+        <!-- Availability Status (Own Profile) -->
+        @if (isOwnProfile()) {
+          <section class="section-card">
+            <div class="section-head">
+              <h3>📡 Availability Status</h3>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs" [class.btn-success]="availability.status() === 'available'" [class.btn-secondary]="availability.status() !== 'available'" (click)="availability.setStatus('available')">
+                🟢 Available Now
+              </button>
+              <button type="button" class="btn btn-xs" [class.btn-primary]="availability.status() === 'busy'" [class.btn-secondary]="availability.status() !== 'busy'" (click)="availability.setStatus('busy')">
+                🟡 Exam / Busy
+              </button>
+              <button type="button" class="btn btn-xs" [class.btn-danger]="availability.status() === 'offline'" [class.btn-secondary]="availability.status() !== 'offline'" (click)="availability.setStatus('offline')">
+                🔴 Offline
+              </button>
+            </div>
+          </section>
+        }
+
+        <!-- Student Reputation Badges -->
         <section class="section-card">
           <div class="section-head">
-            <h3>🛠️ Skills & Expertise ({{ skillsCount() }})</h3>
+            <h3>🏆 Reputation Badges</h3>
           </div>
           <div class="skills-wrap">
-            @for (sk of s.skills; track sk) {
-              <span class="skill-pill">{{ sk }}</span>
-            }
-            @if (s.skills.length === 0) {
-              <p class="empty-note">No skills listed yet. Click "Edit Profile" to add your skills.</p>
+            @for (b of reputationBadges(); track b.label) {
+              <span class="skill-pill">{{ b.icon }} {{ b.label }}</span>
             }
           </div>
+          @if (!isTargetClient() && isOwnProfile() && !skillVerified()) {
+            <button type="button" class="btn btn-outline btn-xs" style="margin-top:12px; width:100%;" (click)="openQuiz()">
+              🎓 Take 1-Min Skill Verification Quiz
+            </button>
+          }
         </section>
+
+        <!-- Skills (Freelancers & Admins only, not Clients) -->
+        @if (!isTargetClient()) {
+          <section class="section-card">
+            <div class="section-head">
+              <h3>🛠️ Skills & Expertise ({{ skillsCount() }})</h3>
+            </div>
+            <div class="skills-wrap">
+              @for (sk of s.skills; track sk) {
+                <span class="skill-pill">{{ sk }}</span>
+              }
+              @if (s.skills.length === 0) {
+                <p class="empty-note">No skills listed yet. Click "Edit Profile" to add your skills.</p>
+              }
+            </div>
+          </section>
+        }
 
         <!-- Campus Trust -->
         <section class="section-card trust-card">
@@ -337,8 +390,71 @@
             }
           </div>
         </section>
+
+        <!-- Campus Referral Program (Own Profile) -->
+        @if (isOwnProfile()) {
+          <section class="section-card">
+            <div class="section-head">
+              <h3>🎁 Campus Referral Program</h3>
+            </div>
+            <p style="font-size:12px; color:#94a3b8; margin:0 0 12px;">
+              Invite university peers to MicroJobs and earn priority visibility on campus gigs.
+            </p>
+            <button type="button" class="btn btn-primary btn-sm" style="width:100%;" (click)="copyReferralLink()">
+              {{ referralCopied() ? '✓ Referral Link Copied!' : '🔗 Copy Invite Link' }}
+            </button>
+          </section>
+        }
       </aside>
     </div>
+
+    <!-- SKILL VERIFICATION QUIZ MODAL -->
+    @if (showQuizModal()) {
+      <div style="position:fixed; inset:0; background:rgba(0,0,0,0.82); backdrop-filter:blur(8px); z-index:999; display:grid; place-items:center; padding:16px;" (click)="showQuizModal.set(false)">
+        <div style="background:#080b12; border:1px solid #1e283d; border-radius:20px; width:100%; max-width:520px; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,0.85);" (click)="$event.stopPropagation()">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="margin:0; font-size:17px; color:#ffffff;">🎓 Skill Verification Quiz</h3>
+            <button type="button" class="btn btn-secondary btn-xs" (click)="showQuizModal.set(false)">✕</button>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:16px; margin-bottom:20px;">
+            @for (item of quizQuestions; track item.q; let qi = $index) {
+              <div style="background:#0d121f; border:1px solid #1e283d; border-radius:12px; padding:14px;">
+                <p style="margin:0 0 10px; font-size:13px; font-weight:700; color:#f1f5f9;">{{ qi + 1 }}. {{ item.q }}</p>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  @for (opt of item.options; track opt; let oi = $index) {
+                    <button
+                      type="button"
+                      class="btn btn-xs"
+                      style="justify-content:flex-start;"
+                      [class.btn-primary]="quizAnswers()[qi] === oi"
+                      [class.btn-secondary]="quizAnswers()[qi] !== oi"
+                      (click)="selectQuizAnswer(qi, oi)">
+                      {{ opt }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (quizResult() === 'passed') {
+            <div style="background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.4); color:#34d399; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:700; margin-bottom:14px;">
+              🎉 Congratulations! "Skill Quiz Verified" badge is now live on your profile!
+            </div>
+          } @else if (quizResult() === 'failed') {
+            <div style="background:rgba(255,7,58,0.14); border:1px solid rgba(255,7,58,0.4); color:#ff5c7c; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:700; margin-bottom:14px;">
+              Score too low — review and try again!
+            </div>
+          }
+
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="showQuizModal.set(false)">Close</button>
+            <button type="button" class="btn btn-success btn-sm" (click)="submitQuiz()">Submit Answers</button>
+          </div>
+        </div>
+      </div>
+    }
 
   } @else {
     <div class="loading-state">

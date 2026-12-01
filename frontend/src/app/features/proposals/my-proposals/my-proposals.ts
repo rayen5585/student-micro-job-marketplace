@@ -41,6 +41,10 @@ import { Proposal } from '../proposal.model';
               <span class="price-tag"><b>{{ p.price }}</b> TND</span>
               <span class="dot">•</span>
               <span class="delivery-time">⏱️ {{ p.deliveryDays }} day(s) delivery</span>
+              @if (p.status === 'Accepted') {
+                <span class="dot">•</span>
+                <span class="escrow-pill">🛡️ Escrow Funded</span>
+              }
             </div>
           </div>
 
@@ -82,21 +86,23 @@ import { Proposal } from '../proposal.model';
     }
 
     .btn-browse {
-      background: #007BFF;
+      background: linear-gradient(180deg, #1f8aff 0%, #007BFF 60%, #0066d6 100%);
       color: #ffffff;
-      padding: 10px 18px;
-      border-radius: 10px;
+      padding: 10px 20px;
+      border-radius: 12px;
       font-size: 14px;
       font-weight: 700;
+      letter-spacing: -0.01em;
       text-decoration: none;
-      box-shadow: 0 4px 15px rgba(0, 123, 255, 0.35);
-      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 16px rgba(0, 123, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .btn-browse:hover {
-      background: #0062cc;
-      box-shadow: 0 6px 25px rgba(0, 123, 255, 0.6);
-      transform: translateY(-1px);
+      background: linear-gradient(180deg, #389bff 0%, #0073ef 60%, #005bbd 100%);
+      box-shadow: 0 6px 24px rgba(0, 123, 255, 0.6), 0 0 16px rgba(0, 123, 255, 0.35);
+      transform: translateY(-2px);
       color: #ffffff;
     }
 
@@ -231,41 +237,47 @@ import { Proposal } from '../proposal.model';
     }
 
     .btn-chat {
-      background: #007BFF;
+      background: linear-gradient(180deg, #1f8aff 0%, #007BFF 60%, #0066d6 100%);
       color: #ffffff;
       padding: 8px 16px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 13px;
       font-weight: 700;
+      letter-spacing: -0.01em;
       text-align: center;
       text-decoration: none;
-      box-shadow: 0 2px 10px rgba(0, 123, 255, 0.3);
-      transition: all 0.15s ease;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 2px 10px rgba(0, 123, 255, 0.35);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .btn-chat:hover {
-      background: #0062cc;
-      box-shadow: 0 4px 18px rgba(0, 123, 255, 0.55);
+      background: linear-gradient(180deg, #389bff 0%, #0073ef 60%, #005bbd 100%);
+      box-shadow: 0 6px 20px rgba(0, 123, 255, 0.55);
+      transform: translateY(-1.5px);
       color: #ffffff;
     }
 
     .btn-withdraw {
-      background: rgba(255, 7, 58, 0.12);
-      border: 1px solid rgba(255, 7, 58, 0.35);
-      color: #FF073A;
+      background: rgba(255, 7, 58, 0.08);
+      border: 1px solid rgba(255, 7, 58, 0.28);
+      color: #ff4d6d;
       padding: 8px 16px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: -0.01em;
       cursor: pointer;
       box-shadow: none;
-      transition: all 0.15s ease;
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .btn-withdraw:hover {
-      background: #FF073A;
+      background: linear-gradient(180deg, #ff2654 0%, #FF073A 100%);
+      border-color: #ff6b87;
       color: #ffffff;
-      box-shadow: 0 0 15px rgba(255, 7, 58, 0.5);
+      box-shadow: 0 4px 16px rgba(255, 7, 58, 0.5);
+      transform: translateY(-1.5px);
     }
   `,
 })

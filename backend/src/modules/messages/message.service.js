@@ -3,6 +3,7 @@ const Job = require('../jobs/job.model');
 const User = require('../users/user.model');
 const Message = require('./message.model');
 const notifications = require('../notifications/notification.service');
+const { broadcastToProposal, notifyUser } = require('../../websocket/ws.manager');
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
@@ -50,11 +51,36 @@ async function send(proposalId, userId, body) {
   const { proposal, isFreelancer } = await getProposalFor(proposalId, userId);
   const message = await Message.create({ proposalId, senderId: userId, body: text });
 
-  // n3ayetou lel tarf el thani
+  const sender = await User.findByPk(userId, { attributes: ['id', 'name'] });
+  const msgPayload = {
+    id: message.id,
+    proposalId,
+    senderId: userId,
+    body: message.body,
+    createdAt: message.createdAt,
+    sender: sender ? { id: sender.id, name: sender.name } : { id: userId, name: `User #${userId}` },
+  };
+
+  // Broadcast to WebSocket clients
+  broadcastToProposal(proposalId, {
+    type: 'new_message',
+    proposalId,
+    message: msgPayload,
+  });
+
+  // Notify recipient
   const to = isFreelancer ? proposal.job.postedBy : proposal.freelancerId;
+  notifyUser(to, {
+    type: 'inbox_update',
+    proposalId,
+    jobTitle: proposal.job.title,
+    lastMessage: text,
+    senderName: sender?.name || 'Peer',
+  });
+
   await notifications.notify(to, `New message about "${proposal.job.title}"`, `/proposals/chat/${proposal.id}`);
 
-  return message;
+  return msgPayload;
 }
 
 module.exports = { list, send };

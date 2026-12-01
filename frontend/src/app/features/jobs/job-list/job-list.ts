@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { JobService } from '../job.service';
 import { Job } from '../job.model';
-import { CurrentUser } from '../../../core/current-user';
+import { CurrentUser } from '../../../core/services/current-user';
 
 @Component({
   selector: 'app-job-list',
@@ -28,9 +28,14 @@ import { CurrentUser } from '../../../core/current-user';
     }
 
     @if (loading()) {
-      <div class="loading-state">
-        <div class="spinner"></div>
-        <p>Loading jobs...</p>
+      <div class="jobs-grid">
+        @for (n of [1, 2, 3, 4]; track n) {
+          <div class="skeleton-card">
+            <div class="skeleton skeleton-line medium"></div>
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line short"></div>
+          </div>
+        }
       </div>
     }
 
@@ -55,14 +60,25 @@ import { CurrentUser } from '../../../core/current-user';
 
           <p class="job-desc">{{ j.description }}</p>
 
-          <div class="tags-row">
-            @for (s of j.skills; track s) {
-              <span class="chip-skill">{{ s }}</span>
-            }
+          <!-- Dedicated Skills Required Section -->
+          <div class="skills-block">
+            <span class="skills-heading">🎯 Skills Required</span>
+            <div class="skills-list">
+              @if (j.skills && j.skills.length > 0) {
+                @for (s of j.skills; track s) {
+                  <span class="chip-skill">{{ s }}</span>
+                }
+              } @else {
+                <span class="chip-noskill">General Task</span>
+              }
+            </div>
+          </div>
+
+          <div class="meta-row">
             @if (j.deadline) {
               <span class="chip-deadline">📅 Due {{ j.deadline | date: 'mediumDate' }}</span>
             } @else {
-              <span class="chip-nodeadline">No deadline</span>
+              <span class="chip-nodeadline">⏱️ Flexible deadline</span>
             }
           </div>
 
@@ -105,21 +121,26 @@ import { CurrentUser } from '../../../core/current-user';
     }
 
     .btn-create {
-      background: #007BFF;
+      background: linear-gradient(180deg, #1f8aff 0%, #007BFF 60%, #0066d6 100%);
       color: #ffffff;
       padding: 10px 20px;
-      border-radius: 10px;
+      border-radius: 12px;
       font-weight: 700;
       font-size: 14px;
+      letter-spacing: -0.01em;
       text-decoration: none;
-      box-shadow: 0 4px 15px rgba(0, 123, 255, 0.35);
-      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 16px rgba(0, 123, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn-create:hover {
-      background: #0062cc;
-      box-shadow: 0 6px 25px rgba(0, 123, 255, 0.6);
-      transform: translateY(-1px);
+      background: linear-gradient(180deg, #389bff 0%, #0073ef 60%, #005bbd 100%);
+      box-shadow: 0 6px 24px rgba(0, 123, 255, 0.6), 0 0 16px rgba(0, 123, 255, 0.35);
+      transform: translateY(-2px);
       color: #ffffff;
     }
 
@@ -169,14 +190,17 @@ import { CurrentUser } from '../../../core/current-user';
       padding: 24px;
       display: flex;
       flex-direction: column;
-      transition: all 0.2s ease;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.25s ease,
+                  box-shadow 0.25s ease;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     .job-card:hover {
-      border-color: #2b354d;
-      transform: translateY(-2px);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 123, 255, 0.12);
+      border-color: rgba(0, 123, 255, 0.45);
+      transform: translateY(-4px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 123, 255, 0.16);
     }
 
     .card-header {
@@ -224,21 +248,52 @@ import { CurrentUser } from '../../../core/current-user';
       flex: 1;
     }
 
-    .tags-row {
+    .skills-block {
+      background: #080b11;
+      border: 1px solid #1a2233;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .skills-heading {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #389bff;
+    }
+
+    .skills-list {
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
     }
 
     .chip-skill {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid #1e2433;
-      color: #cbd5e1;
+      background: rgba(0, 123, 255, 0.12);
+      border: 1px solid rgba(0, 123, 255, 0.35);
+      color: #389bff;
       padding: 3px 10px;
-      border-radius: 9999px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .chip-noskill {
+      color: #64748b;
       font-size: 11px;
-      font-weight: 600;
+      font-style: italic;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 16px;
     }
 
     .chip-deadline {
@@ -282,58 +337,74 @@ import { CurrentUser } from '../../../core/current-user';
     }
 
     .btn-pitch {
-      background: #007BFF;
+      background: linear-gradient(180deg, #1f8aff 0%, #007BFF 60%, #0066d6 100%);
       color: #ffffff;
-      padding: 6px 14px;
-      border-radius: 8px;
+      padding: 7px 15px;
+      border-radius: 9px;
       font-size: 13px;
       font-weight: 700;
+      letter-spacing: -0.01em;
       text-decoration: none;
-      box-shadow: 0 2px 10px rgba(0, 123, 255, 0.3);
-      transition: all 0.15s ease;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 2px 10px rgba(0, 123, 255, 0.35);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn-pitch:hover {
-      background: #0062cc;
-      box-shadow: 0 4px 15px rgba(0, 123, 255, 0.5);
+      background: linear-gradient(180deg, #389bff 0%, #0073ef 60%, #005bbd 100%);
+      box-shadow: 0 6px 20px rgba(0, 123, 255, 0.55);
+      transform: translateY(-1.5px);
       color: #ffffff;
     }
 
     .btn-manage {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid #283042;
+      background: #0d121c;
+      border: 1px solid #1e283d;
       color: #cbd5e1;
-      padding: 6px 14px;
-      border-radius: 8px;
+      padding: 7px 15px;
+      border-radius: 9px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: -0.01em;
       text-decoration: none;
-      transition: all 0.15s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn-manage:hover {
-      background: rgba(0, 123, 255, 0.1);
-      border-color: #007BFF;
+      background: #121927;
+      border-color: rgba(0, 123, 255, 0.5);
       color: #389bff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 14px rgba(0, 123, 255, 0.25);
+      transform: translateY(-1.5px);
     }
 
     .btn-delete {
-      background: rgba(255, 7, 58, 0.12);
-      border: 1px solid rgba(255, 7, 58, 0.35);
-      color: #FF073A;
-      padding: 6px 12px;
-      border-radius: 8px;
+      background: rgba(255, 7, 58, 0.08);
+      border: 1px solid rgba(255, 7, 58, 0.28);
+      color: #ff4d6d;
+      padding: 7px 14px;
+      border-radius: 9px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: -0.01em;
       cursor: pointer;
       box-shadow: none;
-      transition: all 0.15s ease;
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .btn-delete:hover {
-      background: #FF073A;
+      background: linear-gradient(180deg, #ff2654 0%, #FF073A 100%);
+      border-color: #ff6b87;
       color: #ffffff;
-      box-shadow: 0 0 12px rgba(255, 7, 58, 0.5);
+      box-shadow: 0 4px 16px rgba(255, 7, 58, 0.5);
+      transform: translateY(-1.5px);
     }
   `,
 })

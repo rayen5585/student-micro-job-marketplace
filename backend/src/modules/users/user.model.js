@@ -33,6 +33,18 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: 'active',
     },
+    isEmailVerified: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+    },
+    verificationCode: {
+      type: DataTypes.STRING(6),
+      allowNull: true,
+    },
+    verificationExpires: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
   },
   {
     tableName: 'users',

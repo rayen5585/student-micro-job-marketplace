@@ -1,8 +1,10 @@
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { StudentService, Student } from '../../../core/student.service';
-import { CurrentUser } from '../../../core/current-user';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { StudentService, Student } from '../../../core/services/student.service';
+import { CurrentUser } from '../../../core/services/current-user';
+import { BookmarkService } from '../../../core/services/bookmark.service';
+import { AvailabilityService } from '../../../core/services/availability.service';
 
 export interface ExtraProfileInfo {
   headline: string;
@@ -23,11 +25,66 @@ export interface ExtraProfileInfo {
 export class StudentProfile implements OnInit {
   private studentService = inject(StudentService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   currentUser = inject(CurrentUser);
+  bookmarkService = inject(BookmarkService);
+  availability = inject(AvailabilityService);
 
+  skillVerified = signal(
+    typeof localStorage !== 'undefined' && localStorage.getItem('microjobs_skill_verified') === 'true'
+  );
+  showQuizModal = signal(false);
+  quizAnswers = signal<Record<number, number>>({});
+  quizResult = signal<'idle' | 'passed' | 'failed'>('idle');
+  referralCopied = signal(false);
+
+  quizQuestions = [
+    {
+      q: 'In Angular, which signal primitive derives a reactive value automatically?',
+      options: ['computed()', 'effect()', 'subscribe()'],
+      correct: 0
+    },
+    {
+      q: 'Which HTTP status code indicates a resource was successfully created?',
+      options: ['200 OK', '201 Created', '204 No Content'],
+      correct: 1
+    },
+    {
+      q: 'What does Escrow protection guarantee on MicroJobs?',
+      options: ['Instant credit without work', 'Funds are held safely until client approval', 'Zero password security'],
+      correct: 1
+    }
+  ];
+
+  isOwnProfile = signal(true);
   student = signal<Student | null>(null);
   editStudent = signal<Student | null>(null);
   editMode = signal(false);
+
+  isTargetClient = computed(() => {
+    const s = this.student();
+    if (s?.role) return s.role === 'client';
+    return this.isOwnProfile() ? this.currentUser.isClient : false;
+  });
+
+  reputationBadges = computed(() => {
+    if (this.isTargetClient()) {
+      return [
+        { icon: '🛡️', label: 'Verified Campus Client', color: 'blue' },
+        { icon: '💳', label: 'Escrow Funded', color: 'green' }
+      ];
+    }
+    const base = [
+      { icon: '⚡', label: 'Fast Responder', color: 'blue' },
+      { icon: '★', label: 'Top Rated 5.0', color: 'amber' },
+      { icon: '✓', label: '100% On-Time', color: 'green' },
+      { icon: '🚀', label: 'Rising Talent', color: 'purple' }
+    ];
+    if (this.skillVerified()) {
+      base.unshift({ icon: '🎓', label: 'Skill Quiz Verified', color: 'green' });
+    }
+    return base;
+  });
 
   // Extended professional freelance profile metadata
   extra = signal<ExtraProfileInfo>({
@@ -52,53 +109,75 @@ export class StudentProfile implements OnInit {
   ngOnInit(): void {
     if (typeof localStorage === 'undefined') return;
 
-    // Load persisted extra profile info if available
-    const savedExtra = localStorage.getItem('userExtraProfile');
-    if (savedExtra) {
-      try {
-        this.extra.set(JSON.parse(savedExtra));
-      } catch (e) {
-        // use default
-      }
-    }
+    this.route.paramMap.subscribe(params => {
+      const paramId = params.get('id');
+      const myId = Number(localStorage.getItem('studentId') || localStorage.getItem('userId'));
 
-    const id = Number(localStorage.getItem('studentId') || localStorage.getItem('userId'));
-    if (!id) {
-      this.router.navigate(['/sign-in']);
-      return;
-    }
-
-    this.studentService.getStudent(id).subscribe({
-      next: (data) => {
-        // Ensure email & role synchronization
-        const storedEmail = localStorage.getItem('userEmail') || data.email;
-        const storedRole = (storedEmail === 'rayenkh683@gmail.com') ? 'admin' : (data.role || localStorage.getItem('userRole') || 'freelancer');
-        const enriched: Student = {
-          ...data,
-          email: storedEmail,
-          role: storedRole as any,
-          skills: data.skills && data.skills.length > 0 ? data.skills : ['Angular', 'TypeScript', 'Node.js', 'Express', 'MySQL', 'TailwindCSS', 'REST APIs']
-        };
-        this.student.set(enriched);
-      },
-      error: () => {
-        // Fallback for dev mode or when backend row is not populated yet
-        const storedEmail = localStorage.getItem('userEmail') || 'rayenkh683@gmail.com';
-        const storedName = localStorage.getItem('userName') || (storedEmail === 'rayenkh683@gmail.com' ? 'Rayen Kh (Administrator)' : 'Student Freelancer');
-        const storedRole = (storedEmail === 'rayenkh683@gmail.com') ? 'admin' : (localStorage.getItem('userRole') || this.currentUser.role || 'freelancer');
-        
-        const fallback: Student = {
-          id: id || 1,
-          name: storedName,
-          email: storedEmail,
-          skills: ['Angular', 'TypeScript', 'Node.js', 'Express', 'MySQL', 'UI/UX Design', 'Git'],
-          portfolio: 'https://github.com',
-          role: storedRole as any,
-          createdAt: new Date().toISOString()
-        };
-        this.student.set(fallback);
+      if (!myId && !paramId) {
+        this.router.navigate(['/sign-in']);
+        return;
       }
+
+      const targetId = paramId ? Number(paramId) : myId;
+      const own = !paramId || targetId === myId;
+      this.isOwnProfile.set(own);
+      this.editMode.set(false);
+
+      if (own) {
+        const savedExtra = localStorage.getItem('userExtraProfile');
+        if (savedExtra) {
+          try {
+            this.extra.set(JSON.parse(savedExtra));
+          } catch {}
+        }
+      }
+
+      this.studentService.getStudent(targetId).subscribe({
+        next: (data) => {
+          const email = own ? (localStorage.getItem('userEmail') || data.email) : data.email;
+          const role = (email === 'rayenkh683@gmail.com')
+            ? 'admin'
+            : (data.role || (own ? localStorage.getItem('userRole') : null) || 'freelancer');
+          const isClientRole = role === 'client';
+          const enriched: Student = {
+            ...data,
+            email,
+            role: role as any,
+            skills: isClientRole
+              ? []
+              : (data.skills && data.skills.length > 0 ? data.skills : ['Angular', 'TypeScript', 'Node.js', 'Express', 'MySQL'])
+          };
+          this.student.set(enriched);
+        },
+        error: () => {
+          const storedEmail = own ? (localStorage.getItem('userEmail') || 'student@university.tn') : `student${targetId}@university.tn`;
+          const storedName = own
+            ? (localStorage.getItem('userName') || 'Student Member')
+            : `Student Talent #${targetId}`;
+          const storedRole = (storedEmail === 'rayenkh683@gmail.com')
+            ? 'admin'
+            : (own ? (localStorage.getItem('userRole') || this.currentUser.role || 'freelancer') : 'freelancer');
+          const isClientRole = storedRole === 'client';
+
+          this.student.set({
+            id: targetId || 1,
+            name: storedName,
+            email: storedEmail,
+            skills: isClientRole ? [] : ['Angular', 'TypeScript', 'Node.js', 'MySQL', 'UI/UX Design'],
+            portfolio: 'https://github.com',
+            role: storedRole as any,
+            createdAt: new Date().toISOString()
+          });
+        }
+      });
     });
+  }
+
+  toggleSaveTalent(): void {
+    const s = this.student();
+    if (s) {
+      this.bookmarkService.toggleFreelancer(s.id);
+    }
   }
 
   beginEdit(): void {
@@ -167,6 +246,39 @@ export class StudentProfile implements OnInit {
       navigator.clipboard.writeText(window.location.href);
       this.copied.set(true);
       setTimeout(() => this.copied.set(false), 2500);
+    }
+  }
+
+  copyReferralLink(): void {
+    if (typeof window !== 'undefined' && navigator.clipboard) {
+      const id = this.student()?.id || 1;
+      navigator.clipboard.writeText(`${window.location.origin}/sign-up?ref=STU-${id}`);
+      this.referralCopied.set(true);
+      setTimeout(() => this.referralCopied.set(false), 2500);
+    }
+  }
+
+  openQuiz(): void {
+    this.quizAnswers.set({});
+    this.quizResult.set('idle');
+    this.showQuizModal.set(true);
+  }
+
+  selectQuizAnswer(qIndex: number, optIndex: number): void {
+    this.quizAnswers.update(map => ({ ...map, [qIndex]: optIndex }));
+  }
+
+  submitQuiz(): void {
+    const ans = this.quizAnswers();
+    const score = this.quizQuestions.filter((q, idx) => ans[idx] === q.correct).length;
+    if (score >= 2) {
+      this.quizResult.set('passed');
+      this.skillVerified.set(true);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('microjobs_skill_verified', 'true');
+      }
+    } else {
+      this.quizResult.set('failed');
     }
   }
 }

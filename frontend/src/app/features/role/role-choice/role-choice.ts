@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { StudentService } from '../../../core/student.service';
+import { StudentService } from '../../../core/services/student.service';
 
 @Component({
   selector: 'app-role-choice',
@@ -32,13 +32,21 @@ export class RoleChoice {
         if (typeof localStorage !== 'undefined') {
           localStorage.setItem('userRole', role);
         }
-        this.router.navigate(['/client']);
+        if (role === 'client') {
+          this.router.navigate(['/client/dashboard']);
+        } else {
+          this.router.navigate(['/freelancer/dashboard']);
+        }
       },
       error: () => {
         if (typeof localStorage !== 'undefined') {
           localStorage.setItem('userRole', role);
         }
-        this.router.navigate(['/client']);
+        if (role === 'client') {
+          this.router.navigate(['/client/dashboard']);
+        } else {
+          this.router.navigate(['/freelancer/dashboard']);
+        }
       }
     });
   }

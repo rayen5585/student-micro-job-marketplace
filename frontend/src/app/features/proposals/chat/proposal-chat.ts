@@ -1,15 +1,24 @@
 import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { DatePipe, Location } from '@angular/common';
+import { DatePipe, Location, CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { SocialService } from '../social.service';
-import { ChatInfo } from '../proposal.model';
+import { ChatInfo, ChatMessage } from '../proposal.model';
+import { WebSocketChatService } from '../../../core/services/websocket-chat.service';
 
 @Component({
   selector: 'app-proposal-chat',
-  imports: [DatePipe],
+  standalone: true,
+  imports: [CommonModule, DatePipe],
   template: `
     <div class="chat-container">
-      <button class="btn-back" (click)="back()">← Back</button>
+      <div class="top-nav-bar">
+        <button class="btn-back" (click)="back()">← Back</button>
+        <div class="ws-status-pill" [class.live]="wsStatus() === 'connected'">
+          <span class="pulse-dot"></span>
+          <span>{{ wsStatus() === 'connected' ? 'WebSocket Live & Connected' : 'Connecting to Real-Time Server...' }}</span>
+        </div>
+      </div>
 
       @if (error()) {
         <div class="alert-error">{{ error() }}</div>
@@ -19,7 +28,7 @@ import { ChatInfo } from '../proposal.model';
         <div class="chat-header">
           <div>
             <h2>💬 {{ i.proposal.jobTitle }}</h2>
-            <p class="chat-sub">Live direct message with <b>{{ other() }}</b></p>
+            <p class="chat-sub">Instant direct messaging with <b>{{ other() }}</b></p>
           </div>
           <span class="status-badge" [class]="i.proposal.status.toLowerCase()">
             {{ i.proposal.status }}
@@ -31,7 +40,7 @@ import { ChatInfo } from '../proposal.model';
             <div class="chat-msg" [class.mine]="m.senderId === me">
               <div class="bubble">
                 <span class="body-text">{{ m.body }}</span>
-                <small class="meta-time">{{ m.sender?.name }} • {{ m.createdAt | date: 'shortTime' }}</small>
+                <small class="meta-time">{{ m.sender?.name || (m.senderId === me ? 'You' : other()) }} • {{ m.createdAt | date: 'shortTime' }}</small>
               </div>
             </div>
           }
@@ -43,12 +52,23 @@ import { ChatInfo } from '../proposal.model';
           }
         </div>
 
+        @if (isPeerTyping()) {
+          <div class="typing-indicator">
+            <span class="typing-animation">
+              <span class="dot"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+            </span>
+            <small>{{ other() }} is typing...</small>
+          </div>
+        }
+
         <div class="chat-input-bar">
           <textarea
             rows="2"
             placeholder="Type your message... (Enter = Send, Shift+Enter = New line)"
             [value]="draft()"
-            (input)="draft.set($any($event.target).value)"
+            (input)="onTextInput($event)"
             (keydown.enter)="onEnter($event)"
           ></textarea>
           <button class="btn-send" [disabled]="!draft().trim() || sending()" (click)="send()">
@@ -60,8 +80,17 @@ import { ChatInfo } from '../proposal.model';
   `,
   styles: `
     .chat-container {
-      max-width: 800px;
+      max-width: 820px;
       margin: 0 auto;
+    }
+
+    .top-nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .btn-back {
@@ -72,7 +101,6 @@ import { ChatInfo } from '../proposal.model';
       border-radius: 8px;
       font-size: 13px;
       cursor: pointer;
-      margin-bottom: 16px;
       transition: all 0.2s ease;
     }
 
@@ -82,6 +110,45 @@ import { ChatInfo } from '../proposal.model';
       color: #389bff;
     }
 
+    .ws-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+      background: #080a0f;
+      border: 1px solid #1e2433;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      transition: all 0.2s ease;
+    }
+
+    .ws-status-pill.live {
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+
+    .ws-status-pill.live .pulse-dot {
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.6; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.15); }
+      100% { opacity: 0.6; transform: scale(0.95); }
+    }
+
     .chat-header {
       display: flex;
       justify-content: space-between;
@@ -89,86 +156,94 @@ import { ChatInfo } from '../proposal.model';
       margin-bottom: 20px;
       flex-wrap: wrap;
       gap: 12px;
+      background: #080a0f;
+      border: 1px solid #1e2433;
+      border-radius: 16px;
+      padding: 16px 20px;
     }
 
     .chat-header h2 {
       margin: 0 0 4px;
-      font-size: 22px;
+      font-size: 20px;
+      color: #ffffff;
     }
 
     .chat-sub {
       margin: 0;
-      color: #94a3b8;
       font-size: 13px;
+      color: #94a3b8;
     }
 
     .status-badge {
       font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      padding: 3px 10px;
-      border-radius: 9999px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
       text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
-
-    .status-badge.accepted {
-      background: rgba(0, 123, 255, 0.15);
-      border: 1px solid rgba(0, 123, 255, 0.35);
-      color: #389bff;
-    }
-
-    .status-badge.completed {
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #34d399;
-    }
+    .status-badge.pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .status-badge.accepted { background: rgba(0, 123, 255, 0.15); color: #389bff; border: 1px solid rgba(0, 123, 255, 0.3); }
+    .status-badge.completed { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .status-badge.rejected { background: rgba(255, 7, 58, 0.15); color: #ff3b60; border: 1px solid rgba(255, 7, 58, 0.3); }
 
     .chat-box {
-      height: 440px;
+      background: #080b12;
+      border: 1px solid #1a2233;
+      border-radius: 18px;
+      padding: 24px;
+      height: 480px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      background: #0d1017;
-      border: 1px solid #1e2433;
-      border-radius: 18px;
-      padding: 20px;
+      gap: 16px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
     }
 
     .chat-msg {
       display: flex;
-      max-width: 75%;
-      align-self: flex-start;
+      justify-content: flex-start;
     }
 
     .chat-msg.mine {
-      align-self: flex-end;
+      justify-content: flex-end;
     }
 
     .bubble {
-      padding: 10px 16px;
-      border-radius: 16px;
-      background: #161b26;
-      border: 1px solid #232a3b;
-      color: #e2e8f0;
-      word-break: break-word;
-      white-space: pre-wrap;
-      font-size: 14px;
+      max-width: 70%;
+      background: #101622;
+      border: 1px solid #1e283d;
+      border-radius: 16px 16px 16px 4px;
+      padding: 12px 16px;
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
     .chat-msg.mine .bubble {
-      background: #007BFF;
-      border-color: #0062cc;
+      background: linear-gradient(135deg, #007BFF, #005ecb);
+      border-color: #007BFF;
+      border-radius: 16px 16px 4px 16px;
       color: #ffffff;
-      box-shadow: 0 2px 12px rgba(0, 123, 255, 0.35);
+      box-shadow: 0 4px 16px rgba(0, 123, 255, 0.3);
+    }
+
+    .body-text {
+      font-size: 14px;
+      line-height: 1.45;
+      word-break: break-word;
+      white-space: pre-wrap;
     }
 
     .meta-time {
-      display: block;
-      font-size: 10px;
-      opacity: 0.7;
-      margin-top: 4px;
+      font-size: 11px;
+      color: #94a3b8;
+      align-self: flex-end;
+    }
+
+    .chat-msg.mine .meta-time {
+      color: rgba(255, 255, 255, 0.8);
     }
 
     .chat-empty {
@@ -176,25 +251,54 @@ import { ChatInfo } from '../proposal.model';
       text-align: center;
       color: #64748b;
     }
-
     .chat-empty span {
-      font-size: 32px;
+      font-size: 36px;
       display: block;
       margin-bottom: 8px;
+    }
+
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      color: #389bff;
+      font-size: 12px;
+      font-weight: 600;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .typing-animation {
+      display: inline-flex;
+      gap: 3px;
+    }
+    .typing-animation .dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #389bff;
+      animation: typingBlink 1.4s infinite ease-in-out both;
+    }
+    .typing-animation .dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-animation .dot:nth-child(2) { animation-delay: -0.16s; }
+
+    @keyframes typingBlink {
+      0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+      40% { transform: scale(1); opacity: 1; }
     }
 
     .chat-input-bar {
       display: flex;
       gap: 12px;
-      margin-top: 16px;
+      margin-top: 14px;
     }
 
     .chat-input-bar textarea {
       flex: 1;
       padding: 12px 16px;
-      background: #0d1017;
+      background: #080a0f;
       border: 1px solid #1e2433;
-      border-radius: 12px;
+      border-radius: 14px;
       color: #ffffff;
       font-size: 14px;
       resize: none;
@@ -205,7 +309,7 @@ import { ChatInfo } from '../proposal.model';
     .chat-input-bar textarea:focus {
       outline: none;
       border-color: #007BFF;
-      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
     }
 
     .btn-send {
@@ -213,7 +317,7 @@ import { ChatInfo } from '../proposal.model';
       background: #007BFF;
       color: #ffffff;
       border: none;
-      border-radius: 12px;
+      border-radius: 14px;
       font-weight: 700;
       font-size: 14px;
       cursor: pointer;
@@ -223,7 +327,12 @@ import { ChatInfo } from '../proposal.model';
 
     .btn-send:hover:not(:disabled) {
       background: #0062cc;
+      transform: translateY(-1px);
       box-shadow: 0 6px 20px rgba(0, 123, 255, 0.55);
+    }
+    .btn-send:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .alert-error {
@@ -239,6 +348,7 @@ import { ChatInfo } from '../proposal.model';
 export class ProposalChat implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private social = inject(SocialService);
+  private ws = inject(WebSocketChatService);
   private location = inject(Location);
 
   proposalId = Number(this.route.snapshot.paramMap.get('id'));
@@ -248,9 +358,15 @@ export class ProposalChat implements OnInit, OnDestroy {
   draft = signal('');
   sending = signal(false);
   error = signal('');
+  isPeerTyping = signal(false);
   box = viewChild<ElementRef<HTMLDivElement>>('box');
-  private timer?: ReturnType<typeof setInterval>;
-  private lastCount = 0;
+
+  wsStatus = this.ws.status;
+
+  private subs: Subscription[] = [];
+  private typingTimeout?: ReturnType<typeof setTimeout>;
+  private peerTypingTimer?: ReturnType<typeof setTimeout>;
+  private backgroundSyncTimer?: ReturnType<typeof setInterval>;
 
   other = computed(() => {
     const p = this.info()?.proposal;
@@ -261,29 +377,90 @@ export class ProposalChat implements OnInit, OnDestroy {
   ngOnInit() {
     if (typeof window === 'undefined') return;
     this.me = Number(localStorage.getItem('userId') ?? localStorage.getItem('studentId'));
-    this.load();
-    this.timer = setInterval(() => this.load(), 5000);
+
+    // 1. Initial HTTP load to retrieve proposal metadata & message history
+    this.loadInitial();
+
+    // 2. Connect to WebSocket room for this proposal
+    this.ws.joinProposal(this.proposalId, this.me);
+
+    // 3. Listen to incoming real-time WebSocket messages
+    const msgSub = this.ws.messages$.subscribe((msg) => {
+      if (Number(msg.proposalId) === Number(this.proposalId)) {
+        this.appendRealtimeMessage({
+          id: msg.id,
+          proposalId: msg.proposalId,
+          senderId: msg.senderId,
+          body: msg.body,
+          createdAt: msg.createdAt,
+          sender: msg.sender as any,
+        });
+      }
+    });
+    this.subs.push(msgSub);
+
+    // 4. Listen to peer typing events
+    const typingSub = this.ws.typing$.subscribe((evt) => {
+      if (Number(evt.proposalId) === Number(this.proposalId) && Number(evt.userId) !== Number(this.me)) {
+        this.isPeerTyping.set(evt.isTyping);
+        if (evt.isTyping) {
+          if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
+          this.peerTypingTimer = setTimeout(() => this.isPeerTyping.set(false), 3000);
+        }
+      }
+    });
+    this.subs.push(typingSub);
+
+    // 5. Background sync every 15s to guarantee consistency
+    this.backgroundSyncTimer = setInterval(() => this.loadInitial(false), 15000);
   }
 
   ngOnDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.subs.forEach((s) => s.unsubscribe());
+    if (this.backgroundSyncTimer) clearInterval(this.backgroundSyncTimer);
+    if (this.typingTimeout) clearTimeout(this.typingTimeout);
+    if (this.peerTypingTimer) clearTimeout(this.peerTypingTimer);
+    this.ws.leaveProposal(this.proposalId);
   }
 
-  load() {
+  loadInitial(scrollToBottom = true) {
     this.social.chat(this.proposalId).subscribe({
       next: (data) => {
         this.error.set('');
         this.info.set(data);
-        if (data.messages.length !== this.lastCount) {
-          this.lastCount = data.messages.length;
-          setTimeout(() => {
-            const el = this.box()?.nativeElement;
-            if (el) el.scrollTop = el.scrollHeight;
-          });
+        if (scrollToBottom) {
+          this.scrollToBottom();
         }
       },
       error: (err) => this.error.set(err.error?.message ?? 'Failed to load the conversation'),
     });
+  }
+
+  private appendRealtimeMessage(newMsg: ChatMessage) {
+    const current = this.info();
+    if (!current) return;
+
+    // Avoid duplicates
+    const exists = current.messages.some((m) => m.id === newMsg.id);
+    if (!exists) {
+      this.info.set({
+        ...current,
+        messages: [...current.messages, newMsg],
+      });
+      this.scrollToBottom();
+    }
+  }
+
+  onTextInput(e: Event) {
+    const val = (e.target as HTMLTextAreaElement).value;
+    this.draft.set(val);
+
+    // Send typing broadcast
+    this.ws.sendTyping(this.proposalId, this.me, true);
+    if (this.typingTimeout) clearTimeout(this.typingTimeout);
+    this.typingTimeout = setTimeout(() => {
+      this.ws.sendTyping(this.proposalId, this.me, false);
+    }, 1500);
   }
 
   onEnter(e: Event) {
@@ -296,18 +473,38 @@ export class ProposalChat implements OnInit, OnDestroy {
   send() {
     const body = this.draft().trim();
     if (!body || this.sending()) return;
+
     this.sending.set(true);
-    this.social.sendMessage(this.proposalId, body).subscribe({
-      next: () => {
-        this.draft.set('');
-        this.sending.set(false);
-        this.load();
-      },
-      error: (err) => {
-        this.sending.set(false);
-        this.error.set(err.error?.message ?? 'Failed to send');
-      },
-    });
+    this.ws.sendTyping(this.proposalId, this.me, false);
+
+    // Try WebSocket direct sending first
+    const sentViaWs = this.ws.sendMessage(this.proposalId, this.me, body);
+
+    if (sentViaWs) {
+      this.draft.set('');
+      this.sending.set(false);
+      this.scrollToBottom();
+    } else {
+      // Fallback to HTTP API
+      this.social.sendMessage(this.proposalId, body).subscribe({
+        next: (msg) => {
+          this.draft.set('');
+          this.sending.set(false);
+          this.appendRealtimeMessage(msg as any);
+        },
+        error: (err) => {
+          this.sending.set(false);
+          this.error.set(err.error?.message ?? 'Failed to send message');
+        },
+      });
+    }
+  }
+
+  private scrollToBottom() {
+    setTimeout(() => {
+      const el = this.box()?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    }, 50);
   }
 
   back() {

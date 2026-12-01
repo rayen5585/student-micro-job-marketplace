@@ -29,7 +29,7 @@ import { Proposal } from '../../proposals/proposal.model';
       @if (success()) { <div class="alert success">{{ success() }}</div> }
 
       <div class="table-card">
-        <table class="table">
+        <table class="custom-admin-table">
           <thead>
             <tr>
               <th>ID</th>
@@ -72,18 +72,18 @@ import { Proposal } from '../../proposals/proposal.model';
   styles: `
     .proposals-page { display: flex; flex-direction: column; gap: 20px; }
     .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
-    .head h2 { margin: 0 0 4px; font-size: 22px; }
+    .head h2 { margin: 0 0 4px; font-size: 22px; color: #ffffff; }
     .sub { margin: 0; color: #94a3b8; font-size: 13px; }
-    .select-box { background: #0d1017; border: 1px solid #1e2433; color: #ffffff; padding: 8px 14px; border-radius: 10px; font-size: 13px; outline: none; }
+    .select-box { background: #080a0f; border: 1px solid #1e2433; color: #ffffff; padding: 8px 14px; border-radius: 10px; font-size: 13px; outline: none; }
     .select-box:focus { border-color: #007BFF; }
     .alert { padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; }
     .alert.error { background: rgba(255, 7, 58, 0.15); border: 1px solid rgba(255, 7, 58, 0.4); color: #ff3b60; }
     .alert.success { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; }
-    .table-card { background: #0d1017; border: 1px solid #1e2433; border-radius: 16px; padding: 16px; overflow-x: auto; }
-    .table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
-    .table th { padding: 12px 14px; color: #94a3b8; font-weight: 700; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #1e2433; }
-    .table td { padding: 14px; border-bottom: 1px solid #161b26; color: #cbd5e1; }
-    .table tr:hover { background: rgba(255, 255, 255, 0.02); }
+    .table-card { background: #080b12 !important; border: 1px solid #1a2233 !important; border-radius: 16px; padding: 0; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+    .custom-admin-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; background: #080b12 !important; color: #cbd5e1 !important; margin: 0; }
+    .custom-admin-table th { padding: 14px 16px; background: #0e1420 !important; color: #94a3b8 !important; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #1e2433 !important; }
+    .custom-admin-table td { padding: 14px 16px; background: #080b12 !important; border-bottom: 1px solid #141c2a !important; color: #cbd5e1 !important; }
+    .custom-admin-table tr:hover td { background: rgba(0, 123, 255, 0.06) !important; color: #ffffff !important; }
     .price-text { font-weight: 800; color: #007BFF; }
     .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
     .badge.pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
@@ -92,7 +92,7 @@ import { Proposal } from '../../proposals/proposal.model';
     .badge.rejected { background: rgba(255, 7, 58, 0.15); color: #ff3b60; }
     .danger { background: rgba(255, 7, 58, 0.15); border: 1px solid rgba(255, 7, 58, 0.35); color: #ff3b60; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; }
     .danger:hover { background: #FF073A; color: #ffffff; }
-    .empty { text-align: center; padding: 24px; color: #64748b; }
+    .empty { text-align: center; padding: 28px; color: #64748b; }
   `,
 })
 export class AdminProposals implements OnInit {

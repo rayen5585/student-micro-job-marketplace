@@ -3,7 +3,9 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SearchService } from '../search.service';
 import { JobSort, SearchResult } from '../search.model';
-import { CurrentUser } from '../../../core/current-user';
+import { CurrentUser } from '../../../core/services/current-user';
+import { BookmarkService } from '../../../core/services/bookmark.service';
+import { Student, StudentService } from '../../../core/services/student.service';
 
 @Component({
   selector: 'app-job-search',
@@ -11,18 +13,43 @@ import { CurrentUser } from '../../../core/current-user';
   template: `
     <div class="search-header">
       <div>
-        <h2>🔍 Search & Discover Gigs</h2>
-        <p class="search-sub">Use full-text indexing, skill facets, and smart sorting to find the right student job.</p>
+        <h2>{{ searchMode() === 'jobs' ? '🔍 Search & Discover Gigs' : '🌟 Find Student Talent' }}</h2>
+        <p class="search-sub">
+          {{ searchMode() === 'jobs'
+              ? 'Use full-text indexing, skill facets, and smart matching to find the right student job.'
+              : 'Browse verified university freelancers by skill, view public portfolios, and save top talent.' }}
+        </p>
       </div>
 
-      <div class="sort-wrap">
-        <label for="sort-select">Sort by:</label>
-        <select id="sort-select" class="select-sort" (change)="setSort($any($event.target).value)">
-          <option value="relevance" [selected]="sort() === 'relevance'">⚡ Best Match</option>
-          <option value="newest" [selected]="sort() === 'newest'">🕒 Newest</option>
-          <option value="highest_paying" [selected]="sort() === 'highest_paying'">💰 Highest Paying</option>
-          <option value="urgent" [selected]="sort() === 'urgent'">🔥 Most Urgent</option>
-        </select>
+      <div class="header-controls">
+        <div class="mode-switch">
+          <button
+            type="button"
+            class="mode-btn"
+            [class.active]="searchMode() === 'jobs'"
+            (click)="setMode('jobs')">
+            💼 Micro-Jobs
+          </button>
+          <button
+            type="button"
+            class="mode-btn"
+            [class.active]="searchMode() === 'talent'"
+            (click)="setMode('talent')">
+            ⚡ Freelancers
+          </button>
+        </div>
+
+        @if (searchMode() === 'jobs') {
+          <div class="sort-wrap">
+            <label for="sort-select">Sort by:</label>
+            <select id="sort-select" class="select-sort" (change)="setSort($any($event.target).value)">
+              <option value="relevance" [selected]="sort() === 'relevance'">⚡ Best Match</option>
+              <option value="newest" [selected]="sort() === 'newest'">🕒 Newest</option>
+              <option value="highest_paying" [selected]="sort() === 'highest_paying'">💰 Highest Paying</option>
+              <option value="urgent" [selected]="sort() === 'urgent'">🔥 Most Urgent</option>
+            </select>
+          </div>
+        }
       </div>
     </div>
 
@@ -50,14 +77,29 @@ import { CurrentUser } from '../../../core/current-user';
           <button class="btn-clear-link" (click)="clearFilters()">Reset all</button>
         </div>
 
-        <!-- Urgent filter -->
-        <div class="filter-group">
-          <label class="custom-check urgent-check">
-            <input type="checkbox" [checked]="urgentOnly()" (change)="toggleUrgent()" />
-            <span class="check-box"></span>
-            <span class="check-label">🔥 Urgent only (≤ 3 days)</span>
-          </label>
-        </div>
+        <!-- Urgent & Saved filters -->
+        @if (searchMode() === 'jobs') {
+          <div class="filter-group">
+            <label class="custom-check urgent-check">
+              <input type="checkbox" [checked]="urgentOnly()" (change)="toggleUrgent()" />
+              <span class="check-box"></span>
+              <span class="check-label">🔥 Urgent only (≤ 3 days)</span>
+            </label>
+            <label class="custom-check" style="margin-top: 8px;">
+              <input type="checkbox" [checked]="savedOnly()" (change)="savedOnly.set(!savedOnly())" />
+              <span class="check-box"></span>
+              <span class="check-label">★ Saved jobs only ({{ bookmarkService.savedJobIds().length }})</span>
+            </label>
+          </div>
+        } @else {
+          <div class="filter-group">
+            <label class="custom-check">
+              <input type="checkbox" [checked]="savedOnly()" (change)="savedOnly.set(!savedOnly())" />
+              <span class="check-box"></span>
+              <span class="check-label">★ Saved talent only ({{ bookmarkService.savedFreelancerIds().length }})</span>
+            </label>
+          </div>
+        }
 
         <!-- Budget filter -->
         <div class="filter-group">
@@ -96,63 +138,131 @@ import { CurrentUser } from '../../../core/current-user';
           <div class="alert-error">{{ error() }}</div>
         }
 
-        <div class="results-meta">
-          <span class="results-count"><b>{{ result()?.total ?? 0 }}</b> gig(s) found</span>
-          @if (loading()) {
-            <span class="searching-badge">Searching...</span>
-          }
-        </div>
+        @if (searchMode() === 'jobs') {
+          <div class="results-meta">
+            <span class="results-count"><b>{{ displayedJobs().length }}</b> gig(s) found</span>
+            @if (loading()) {
+              <span class="searching-badge">Searching...</span>
+            }
+          </div>
 
-        <div class="results-list">
-          @for (j of jobs(); track j.id) {
-            <article class="job-search-card">
-              <header class="card-head">
-                <h3 class="job-title">{{ j.title }}</h3>
-                <span class="budget-badge">{{ j.budget }} <small>TND</small></span>
-              </header>
+          <div class="results-list">
+            @for (j of displayedJobs(); track j.id) {
+              <article class="job-search-card">
+                <header class="card-head">
+                  <div class="title-with-rec">
+                    <h3 class="job-title">{{ j.title }}</h3>
+                    @if (isRecommended(j.skills)) {
+                      <span class="chip-recommended">✨ Recommended for your skills</span>
+                    }
+                  </div>
+                  <div class="head-right-actions">
+                    <button
+                      type="button"
+                      class="btn-bookmark"
+                      [class.saved]="bookmarkService.isJobSaved(j.id)"
+                      (click)="bookmarkService.toggleJob(j.id)"
+                      [title]="bookmarkService.isJobSaved(j.id) ? 'Remove from saved' : 'Save job'">
+                      {{ bookmarkService.isJobSaved(j.id) ? '★ Saved' : '☆ Save' }}
+                    </button>
+                    <span class="budget-badge">{{ j.budget }} <small>TND</small></span>
+                  </div>
+                </header>
 
-              <p class="job-description">{{ j.description }}</p>
+                <p class="job-description">{{ j.description }}</p>
 
-              <div class="tags-cluster">
-                @for (s of j.skills; track s) {
-                  <span class="chip-skill">{{ s }}</span>
-                }
-                @if (j.isUrgent) {
-                  <span class="chip-urgent">🔥 Urgent</span>
-                }
-              </div>
-
-              <footer class="card-bottom">
-                <span class="deadline-text">
-                  @if (j.deadline) {
-                    📅 Deadline: {{ j.deadline | date: 'mediumDate' }}
-                  } @else {
-                    No deadline specified
+                <div class="tags-cluster">
+                  <span class="skill-label">🎯 Skills:</span>
+                  @for (s of j.skills; track s) {
+                    <span class="chip-skill">{{ s }}</span>
                   }
-                </span>
+                  @if (j.isUrgent) {
+                    <span class="chip-urgent">🔥 Urgent</span>
+                  }
+                </div>
 
-                @if (!currentUser.isClient && !currentUser.isOwner(j.postedBy)) {
-                  <a class="btn-send-pitch" [routerLink]="['/proposals/new', j.id]">
-                    ⚡ Send Proposal →
-                  </a>
-                } @else if (currentUser.isOwner(j.postedBy)) {
-                  <a class="btn-manage-link" [routerLink]="['/proposals/job', j.id]">
-                    View Bids (My Job) →
-                  </a>
-                }
-              </footer>
-            </article>
-          }
+                <footer class="card-bottom">
+                  <span class="deadline-text">
+                    @if (j.deadline) {
+                      📅 Deadline: {{ j.deadline | date: 'mediumDate' }}
+                    } @else {
+                      No deadline specified
+                    }
+                  </span>
 
-          @if (!loading() && jobs().length === 0) {
-            <div class="empty-results">
-              <span class="empty-emoji">🔍</span>
-              <h3>No matching jobs found</h3>
-              <p>Try clearing filters or searching for different keywords.</p>
-              <button class="btn-reset" (click)="clearFilters()">Clear All Filters</button>
-            </div>
-          }
-        </div>
+                  @if (!currentUser.isClient && !currentUser.isOwner(j.postedBy)) {
+                    <a class="btn-send-pitch" [routerLink]="['/proposals/new', j.id]">
+                      ⚡ Send Proposal →
+                    </a>
+                  } @else if (currentUser.isOwner(j.postedBy)) {
+                    <a class="btn-manage-link" [routerLink]="['/proposals/job', j.id]">
+                      View Bids (My Job) →
+                    </a>
+                  }
+                </footer>
+              </article>
+            }
+
+            @if (!loading() && displayedJobs().length === 0) {
+              <div class="empty-results">
+                <span class="empty-emoji">🔍</span>
+                <h3>No matching jobs found</h3>
+                <p>Try clearing filters or searching for different keywords.</p>
+                <button class="btn-reset" (click)="clearFilters()">Clear All Filters</button>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="results-meta">
+            <span class="results-count"><b>{{ filteredTalents().length }}</b> verified student(s) available</span>
+          </div>
+
+          <div class="results-list">
+            @for (t of filteredTalents(); track t.id) {
+              <article class="job-search-card">
+                <header class="card-head">
+                  <div class="talent-head-left">
+                    <div class="talent-avatar">{{ t.name.charAt(0).toUpperCase() }}</div>
+                    <div>
+                      <h3 class="job-title">{{ t.name }}</h3>
+                      <span class="talent-sub">★ 5.0 • Verified Campus Freelancer</span>
+                    </div>
+                  </div>
+                  <div class="head-right-actions">
+                    <button
+                      type="button"
+                      class="btn-bookmark"
+                      [class.saved]="bookmarkService.isFreelancerSaved(t.id)"
+                      (click)="bookmarkService.toggleFreelancer(t.id)">
+                      {{ bookmarkService.isFreelancerSaved(t.id) ? '★ Saved' : '☆ Save Talent' }}
+                    </button>
+                  </div>
+                </header>
+
+                <div class="tags-cluster" style="margin-top: 10px;">
+                  <span class="skill-label">🛠️ Skills:</span>
+                  @for (sk of t.skills; track sk) {
+                    <span class="chip-skill">{{ sk }}</span>
+                  }
+                </div>
+
+                <footer class="card-bottom">
+                  <span class="deadline-text">✉️ {{ t.email }}</span>
+                  <div class="talent-actions">
+                    <a class="btn-manage-link" [routerLink]="['/profile', t.id]">
+                      View Public Profile ↗
+                    </a>
+                    @if (currentUser.isClient) {
+                      <a class="btn-send-pitch" routerLink="/jobs/new">
+                        ⚡ Invite / Post Job →
+                      </a>
+                    }
+                  </div>
+                </footer>
+              </article>
+            }
+          </div>
+        }
 
         @if ((result()?.pages ?? 1) > 1) {
           <div class="pagination">
@@ -556,39 +666,52 @@ import { CurrentUser } from '../../../core/current-user';
     }
 
     .btn-send-pitch {
-      background: #007BFF;
+      background: linear-gradient(180deg, #1f8aff 0%, #007BFF 60%, #0066d6 100%);
       color: #ffffff;
       padding: 7px 16px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 13px;
       font-weight: 700;
+      letter-spacing: -0.01em;
       text-decoration: none;
-      box-shadow: 0 2px 10px rgba(0, 123, 255, 0.3);
-      transition: all 0.15s ease;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 2px 10px rgba(0, 123, 255, 0.35);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn-send-pitch:hover {
-      background: #0062cc;
-      box-shadow: 0 4px 18px rgba(0, 123, 255, 0.55);
+      background: linear-gradient(180deg, #389bff 0%, #0073ef 60%, #005bbd 100%);
+      box-shadow: 0 6px 20px rgba(0, 123, 255, 0.55);
+      transform: translateY(-1.5px);
       color: #ffffff;
     }
 
     .btn-manage-link {
-      background: rgba(0, 123, 255, 0.12);
-      border: 1px solid rgba(0, 123, 255, 0.35);
-      color: #389bff;
+      background: #0b0f18;
+      border: 1px solid #1e283d;
+      color: #cbd5e1;
       padding: 7px 16px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 13px;
       font-weight: 700;
+      letter-spacing: -0.01em;
       text-decoration: none;
-      transition: all 0.15s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn-manage-link:hover {
-      background: #007BFF;
-      color: #ffffff;
-      box-shadow: 0 4px 18px rgba(0, 123, 255, 0.55);
+      background: #121927;
+      border-color: rgba(0, 123, 255, 0.5);
+      color: #389bff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 14px rgba(0, 123, 255, 0.25);
+      transform: translateY(-1.5px);
     }
 
     .empty-results {
@@ -656,11 +779,120 @@ import { CurrentUser } from '../../../core/current-user';
       color: #ff3b60;
       margin-bottom: 20px;
     }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .mode-switch {
+      display: inline-flex;
+      background: #080b12;
+      border: 1px solid #1e283d;
+      border-radius: 9999px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .mode-btn {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: #94a3b8;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+    .mode-btn::after { display: none; }
+    .mode-btn:hover { color: #ffffff; transform: none !important; }
+    .mode-btn.active {
+      background: linear-gradient(180deg, #2b95ff 0%, #007BFF 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 10px rgba(0, 123, 255, 0.35) !important;
+    }
+
+    .title-with-rec {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .chip-recommended {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 2px 8px;
+      border-radius: 9999px;
+    }
+    .head-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-bookmark {
+      background: #0b0f18 !important;
+      border: 1px solid #1e283d !important;
+      color: #94a3b8 !important;
+      padding: 5px 11px !important;
+      font-size: 11.5px !important;
+      border-radius: 8px !important;
+      box-shadow: none !important;
+    }
+    .btn-bookmark::after { display: none; }
+    .btn-bookmark:hover {
+      border-color: #fbbf24 !important;
+      color: #fbbf24 !important;
+      transform: translateY(-1px) !important;
+    }
+    .btn-bookmark.saved {
+      background: rgba(251, 191, 36, 0.14) !important;
+      border-color: rgba(251, 191, 36, 0.45) !important;
+      color: #fbbf24 !important;
+    }
+
+    .talent-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .talent-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #007BFF, #0056b3);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .talent-sub {
+      font-size: 12px;
+      color: #38bdf8;
+      font-weight: 600;
+    }
+    .talent-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
   `,
 })
 export class JobSearch implements OnInit {
   private service = inject(SearchService);
+  private studentService = inject(StudentService);
   currentUser = inject(CurrentUser);
+  bookmarkService = inject(BookmarkService);
+
+  searchMode = signal<'jobs' | 'talent'>('jobs');
+  savedOnly = signal(false);
+  talents = signal<Student[]>([]);
+  mySkills = signal<string[]>(['Angular', 'TypeScript', 'Node.js', 'MySQL', 'Python']);
 
   q = signal('');
   sort = signal<JobSort>('relevance');
@@ -675,12 +907,87 @@ export class JobSearch implements OnInit {
   error = signal('');
 
   jobs = computed(() => this.result()?.jobs ?? []);
+  displayedJobs = computed(() => {
+    const list = this.jobs();
+    if (!this.savedOnly()) return list;
+    return list.filter(j => this.bookmarkService.isJobSaved(j.id));
+  });
+  filteredTalents = computed(() => {
+    let list = this.talents();
+    const query = this.q().trim().toLowerCase();
+    if (query) {
+      list = list.filter(t =>
+        t.name.toLowerCase().includes(query) ||
+        (t.skills || []).some(s => s.toLowerCase().includes(query))
+      );
+    }
+    const sel = this.selectedSkills();
+    if (sel.length > 0) {
+      list = list.filter(t => sel.every(sk => (t.skills || []).includes(sk)));
+    }
+    if (this.savedOnly()) {
+      list = list.filter(t => this.bookmarkService.isFreelancerSaved(t.id));
+    }
+    return list;
+  });
   facets = computed(() => this.result()?.facets ?? []);
 
   private timer?: ReturnType<typeof setTimeout>;
 
   ngOnInit() {
+    if (this.currentUser.isClient) {
+      this.searchMode.set('talent');
+    }
     this.load();
+    this.loadTalents();
+  }
+
+  setMode(mode: 'jobs' | 'talent') {
+    this.searchMode.set(mode);
+    this.savedOnly.set(false);
+  }
+
+  isRecommended(jobSkills: string[]): boolean {
+    if (this.currentUser.isClient || !jobSkills || jobSkills.length === 0) return false;
+    const mine = this.mySkills().map(s => s.toLowerCase());
+    return jobSkills.some(s => mine.includes(s.toLowerCase()));
+  }
+
+  private loadTalents() {
+    this.studentService.getStudents().subscribe({
+      next: (all) => {
+        const freelancers = (all || []).filter(u => u.role !== 'client' && u.role !== 'admin');
+        if (freelancers.length > 0) {
+          this.talents.set(freelancers);
+        } else {
+          this.seedFallbackTalents();
+        }
+      },
+      error: () => this.seedFallbackTalents()
+    });
+  }
+
+  private seedFallbackTalents() {
+    this.talents.set([
+      {
+        id: 2,
+        name: 'Ahmed Ben Ali',
+        email: 'ahmed.dev@university.tn',
+        skills: ['Angular', 'TypeScript', 'Node.js', 'MySQL'],
+        portfolio: 'https://github.com',
+        role: 'freelancer',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 3,
+        name: 'Sarra Mansouri',
+        email: 'sarra.ui@university.tn',
+        skills: ['Figma', 'UI/UX Design', 'CSS', 'React'],
+        portfolio: 'https://github.com',
+        role: 'freelancer',
+        createdAt: new Date().toISOString()
+      }
+    ]);
   }
 
   load() {

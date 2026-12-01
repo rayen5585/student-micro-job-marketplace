@@ -1,17 +1,21 @@
 
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { provideClientHydration } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 
 import { routes } from './app.routes';
-import { authInterceptor } from './core/auth.interceptor';
-import { devUserInterceptor } from './core/dev-user.interceptor';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { devUserInterceptor } from './core/interceptors/dev-user.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    provideRouter(
+      routes,
+      withViewTransitions(),
+      withInMemoryScrolling({ scrollPositionRestoration: 'top' })
+    ),
     provideClientHydration(),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor, devUserInterceptor])),
   ],
