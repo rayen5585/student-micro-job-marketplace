@@ -87,18 +87,37 @@ const createUserHandler = async (req, res) => {
     const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
     const cleanEmail = email.trim().toLowerCase();
 
-    const user = await User.create({
-      name,
-      email: cleanEmail,
-      password: password ? hashPassword(password) : null,
-      skills: skills || [],
-      portfolio: portfolio || '',
-      role: effectiveRole,
-      status: 'active',
-      isEmailVerified: isRayen ? true : false,
-      verificationCode: isRayen ? null : verificationCode,
-      verificationExpires: isRayen ? null : verificationExpires
-    });
+    const existing = await User.findOne({ where: { email: cleanEmail } });
+    let user;
+    if (existing) {
+      if (existing.isEmailVerified) {
+        return res.status(409).json({ error: 'Email already registered' });
+      }
+      // Allow unverified account to re-register and receive a fresh verification code
+      await existing.update({
+        name,
+        password: password ? hashPassword(password) : existing.password,
+        skills: skills || existing.skills,
+        portfolio: portfolio || existing.portfolio,
+        role: effectiveRole,
+        verificationCode: isRayen ? null : verificationCode,
+        verificationExpires: isRayen ? null : verificationExpires
+      });
+      user = existing;
+    } else {
+      user = await User.create({
+        name,
+        email: cleanEmail,
+        password: password ? hashPassword(password) : null,
+        skills: skills || [],
+        portfolio: portfolio || '',
+        role: effectiveRole,
+        status: 'active',
+        isEmailVerified: isRayen ? true : false,
+        verificationCode: isRayen ? null : verificationCode,
+        verificationExpires: isRayen ? null : verificationExpires
+      });
+    }
 
     let mailResult = { sent: true };
     if (!isRayen) {
